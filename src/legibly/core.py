@@ -224,3 +224,30 @@ def clean_text(text):
         'Hello World!'
     """
     raise NotImplementedError
+    
+def enhance_contrast(image: np.ndarray) -> np.ndarray:
+ """
+    그림자와 불균일한 조명을 보정하고 글자 대비를 또렷하게 만듭니다.
+    
+    Args:
+        image: 입력 이미지 (BGR 컬러 또는 Grayscale numpy 배열)
+    Returns:
+        조명 보정 및 대비가 향상된 이미지 (numpy 배열)
+    """
+
+    if len(image.shape) == 3:
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    else:
+        gray = image.copy()
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 25))
+    background = cv2.morphologyEx(gray, cv2.MORPH_DILATE, kernel)
+    background = cv2.GaussianBlur(background, (31, 31), 0)
+
+    normalized = cv2.divide(gray, background, scale=255)
+
+   
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    enhanced = clahe.apply(normalized)
+
+    return enhanced
