@@ -53,28 +53,57 @@ python -c "import legibly; print('Legibly가 정상적으로 설치되었습니�
 ```
 
 ## 3. Quick start
-**설치 확인 (지금 실행 가능).** 설치가 끝났다면 패키지를 import해서 설명을 볼 수 있습니다.
 
-```python
-import legibly
-help(legibly)
-```
-
-**목표 사용법 (개발 중, 아직 동작하지 않음).** 완성되면 필기 사진 한 장에서 정돈된 텍스트 파일까지 아래처럼 만들 수 있게 됩니다.
+### 개발 버전 설치
 
 ```bash
-legibly lecture.png --output lecture_notes.txt
+pip install -e .
 ```
+
+### CLI 사용법
+
+CLI 및 통합 함수가 병합되고 전체 기능이 구현되면 다음 명령어로 필기 이미지를 복원할 수 있습니다.
+
+```bash
+legibly lecture.png --output results --threshold 0.7
+```
+
+- lecture.png: 입력할 손글씨 이미지
+- --output: 결과물을 저장할 폴더 (기본값: output)
+- --threshold: OCR 신뢰도 임계값 (기본값: 0.7)
+
+### Python 사용법
 
 ```python
-from legibly import restore
+from legibly.pipeline import restore
 
-result = restore("lecture.png", threshold=0.6)
-print(result.text)                 # 정돈된 텍스트
-result.save("lecture_notes.txt")
+result = restore(
+    image_path="lecture.png",
+    output_dir="results",
+    threshold=0.7
+)
+
+print(result["text"])
 ```
 
-위 명령어 이름(`legibly`)과 함수 이름(`restore`)은 [제안서](docs/proposal.md)의 예정 설계이며, 개발하면서 바뀔 수 있습니다. 함수가 구현되면 이 섹션을 실제로 실행되는 예제로 바꿉니다.
+### 출력 결과
+
+results 폴더에 다음 파일이 생성됩니다.
+
+- processed.png: 전처리된 이미지
+- result.txt: 정리된 텍스트
+- result.json: OCR 결과, 신뢰도 및 불확실한 영역 정보
+
+### 도움말 확인
+
+CLI가 설치된 개발 환경에서 다음 명령어를 사용할 수 있습니다.
+
+```bash
+legibly --help
+```
+
+현재 핵심 기능을 개발 중이며, 실제 이미지 복원 예제는 전체 함수 구현 및 통합 테스트 완료 후 검증할 예정입니다.
+
 
 ## 4. Dependencies
 Legibly는 손글씨 이미지의 가독성 개선 및 텍스트 추출을 위한 Python 프로젝트입니다.
