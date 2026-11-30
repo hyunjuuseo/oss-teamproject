@@ -9,7 +9,9 @@ version = "0.1.0"
 description = "Helpers for restoring the legibility of messy handwritten notes"
 requires-python = ">=3.9"
 dependencies = [
-    "Pillow>=9.0"
+    "Pillow>=9.0",
+    "numpy",
+    "opencv-python"
 ]
 
 [project.optional-dependencies]
