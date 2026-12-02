@@ -1,45 +1,37 @@
 # OCR Engine Comparison: EasyOCR vs Tesseract
 
-## Overview
+## Experiment
 
-이 문서는 한글과 영어 손글씨를 인식하기 위한 EasyOCR와 Tesseract의 예비 기능 비교다. 저장소에는 비교용 손글씨 샘플과 엔진 출력이 없어 정확도 비교는 아직 수행되지 않았다. 따라서 아래 내용은 측정 결과가 아니며, 정확도를 근거로 엔진을 선택하지 않는다.
+EasyOCR와 Tesseract를 같은 한글·영어 필기체 이미지 6장에 실행하고, 원문과 출력의 문자 오류율(CER)을 비교했다. 샘플은 [Nanum Pen Script](https://github.com/google/fonts/tree/main/ofl/nanumpenscript) 필기체 글꼴로 만든 합성 이미지다. 같은 글꼴 기반의 제한된 실험이므로 실제 작성자 필기체 전체의 성능을 대표하지는 않는다.
 
-## Comparison Criteria
+- 실행 날짜: 2026-12-02.
+- 실행 환경: macOS arm64, Python 3.14, CPU. EasyOCR 1.7.2, PyTorch 2.15.0, `ko`와 `en` 모델을 사용했다.
+- Tesseract 5.5.4와 `tessdata_fast`의 `kor` 또는 `eng` 모델을 사용하고, 한 줄 이미지에 `PSM 7`을 적용했다. 모델은 `tessdata_fast` 커밋 `87416418657359cb625c412a48b6e1d6d41c29bd`의 `kor.traineddata` 및 `eng.traineddata`다.
+- 샘플: 한글 3장, 영어 3장. 각 이미지에 정답 문장 하나를 넣었다. `ko-02`, `en-02`는 약간 기울였고 `ko-03`, `en-03`은 대비를 낮추고 흐림을 더했다.
+- 글꼴 크기: 112 px. 이미지 크기: 2300 × 240 px.
+- CER은 NFC 정규화와 앞뒤·중복 공백 정리 뒤, 공백과 문장부호를 포함해 계산했다. `CER = 편집 거리(삽입 + 삭제 + 대치) / 정답 문자 수`.
+- 샘플 이미지는 [`docs/ocr-samples/`](ocr-samples/)에 있다. 정답과 엔진의 원본 텍스트를 아래에 기록했다.
+- 사용 글꼴의 SIL Open Font License 전문은 [`OFL.txt`](ocr-samples/OFL.txt)에 포함했다. 글꼴 파일 자체는 저장소에 추가하지 않았다.
 
-- 한글 및 영어 손글씨의 문자 오류율(CER)
-- 글씨체와 글자 간격에 따른 인식 안정성
-- 단어별 텍스트, 신뢰도, 위치 정보를 얻을 수 있는지
-- Python 프로젝트와 연동하는 데 필요한 설정
+## Results
 
-## Accuracy Measurements
+| Sample | Ground truth | EasyOCR output | EasyOCR CER | Tesseract output | Tesseract CER |
+|---|---|---|---:|---|---:|
+| [ko-01](ocr-samples/ko-01.png) | `오늘은 도서관에서 운영체제를 공부했다.` | `오늘은 도서관에서 운영제제들 공부하다:` | 4/21 (19.0%) | `오늘은 도서관에서 운영제제을 공부했다.` | 2/21 (9.5%) |
+| [ko-02](ocr-samples/ko-02.png) | `파일을 저장하고 오류를 다시 확인했다.` | `파일블 저장하고 오류름 다시 확인하다:` | 4/21 (19.0%) | `파일을 저장하고 오류를 다시 확인했다.` | 0/21 (0.0%) |
+| [ko-03](ocr-samples/ko-03.png) | `작은 메모도 날짜와 함께 기록해 둔다.` | `작은 메모도 날자와 함께 기록해 두다.` | 2/21 (9.5%) | `작은 메모도 날짜와 함께 기록해 둔다.` | 0/21 (0.0%) |
+| [en-01](ocr-samples/en-01.png) | `Today I studied operating systems at the library.` | `Today Studied orerating Systews at the Iibrary:` | 8/49 (16.3%) | `Today \| Studied operating systems at the libvary.` | 3/49 (6.1%) |
+| [en-02](ocr-samples/en-02.png) | `Save the file and check the error again.` | `Save the file and check the error again.` | 0/40 (0.0%) | `Save the file and check the evvor again.` | 2/40 (5.0%) |
+| [en-03](ocr-samples/en-03.png) | `Keep short notes with the date.` | `kee? Short hotes with the date` | 5/31 (16.1%) | `Keep Short notes with the date.` | 1/31 (3.2%) |
 
-동일한 샘플 이미지를 두 엔진에 입력한 뒤, 사람이 확인한 정답 텍스트와 출력 결과를 기록해야 한다. CER은 `(대치 + 삭제 + 삽입 글자 수) / 정답 글자 수`로 계산한다.
+| Language | EasyOCR | Tesseract |
+|---|---:|---:|
+| Korean (3 samples) | 10/63 (15.9%) | 2/63 (3.2%) |
+| English (3 samples) | 13/120 (10.8%) | 6/120 (5.0%) |
+| **Overall (6 samples)** | **23/183 (12.6%)** | **8/183 (4.4%)** |
 
-| Sample | Language | Ground truth | EasyOCR output / CER | Tesseract output / CER |
-|---|---|---|---|---|
-| Not measured | Korean | Not recorded | Not measured | Not measured |
-| Not measured | English | Not recorded | Not measured | Not measured |
+## Decision
 
-정확도 비교를 완료하려면 이 표에 샘플 이미지, 정답 텍스트, 각 엔진의 원본 출력과 CER를 추가해야 한다. 측정하지 않은 결과를 추정해 채우지 않는다.
+이 샘플 집합에서는 Tesseract의 전체 CER이 4.4%로 EasyOCR의 12.6%보다 낮았다. 따라서 측정 결과를 정확도 기준으로 적용해 Tesseract를 우선 엔진으로 선택한다.
 
-## Feature Comparison
-
-### EasyOCR
-
-- 한국어와 영어 모델을 함께 사용할 수 있다.
-- 텍스트 탐지와 인식을 수행하며, 인식 결과에 신뢰도와 좌표를 제공한다.
-- Python 패키지로 호출할 수 있다. 첫 사용 시 모델 다운로드가 필요하다.
-
-### Tesseract
-
-- 한국어와 영어 언어 데이터를 사용할 수 있다.
-- 단어별 텍스트, 위치, 신뢰도 정보를 출력할 수 있으며 Python에서 사용하려면 Tesseract 실행 파일과 언어 데이터를 별도로 준비해야 한다.
-- 페이지 분할 설정과 전처리에 따라 결과가 달라질 수 있다.
-
-## Preliminary Decision
-
-정확도 측정 전 단계에서는 EasyOCR를 우선 후보로 둔다. 단어별 좌표와 신뢰도 정보를 제공하고 Python 프로젝트에 직접 연결할 수 있기 때문이다. 이는 손글씨 정확도가 더 높다는 결론은 아니다. 동일한 한글·영어 손글씨 샘플의 CER를 측정한 뒤 최종 엔진을 결정한다.
-
-## Conclusion
-
-현재 확인된 차이는 기능과 연동 방식에 한정된다. 실제 샘플의 정답 텍스트와 양쪽 엔진 출력이 기록될 때까지 어느 엔진이 더 정확한지 결론내릴 수 없다.
+단, 표본이 합성 글꼴 여섯 장뿐이어서 실제 팀원 손글씨에서 같은 차이가 난다고 일반화할 수는 없다. 실제 필기체 샘플을 추가할 때 같은 정답과 CER 절차로 다시 비교한다.
