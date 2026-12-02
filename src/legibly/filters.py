@@ -7,6 +7,9 @@ import numpy as np
 def load_image(path):
     """Load a JPG, JPEG, or PNG file as a BGR image.
 
+    The path is opened before its extension is checked, so missing files
+    raise FileNotFoundError regardless of their extension.
+
     Args:
         path: Path to an image file of at most 10 MiB.
 
@@ -15,6 +18,9 @@ def load_image(path):
 
     Raises:
         FileNotFoundError: If the path does not exist.
+        IsADirectoryError: If the OS reports that the path is a directory.
+        PermissionError: If the OS denies access, including for directory
+            paths on Windows.
         ValueError: If the extension is unsupported, the file is too large,
             or OpenCV cannot decode it.
 
