@@ -44,3 +44,24 @@ def test_enhance_contrast_uniform_and_input_unchanged():
     snapshot = sample.copy()
     _ = enhance_contrast(sample)
     assert np.array_equal(sample, snapshot)
+
+def test_deskew_cases():
+    base = np.full((160, 240), 255, dtype=np.uint8)
+    base[76:84, 40:200] = 0
+
+    # +5도, -5도, 반듯한 이미지(0도), 흰색 이미지
+    pos_5 = _rotate_image(base, 5.0)
+    neg_5 = _rotate_image(base, -5.0)
+    straight = base.copy()
+    white = np.full((160, 240), 255, dtype=np.uint8)
+
+    out_pos = deskew(pos_5)
+    out_neg = deskew(neg_5)
+    out_straight = deskew(straight)
+    out_white = deskew(white)
+
+    assert out_pos.shape == pos_5.shape
+    assert out_neg.shape == neg_5.shape
+    assert out_straight.shape == straight.shape
+    assert np.array_equal(out_straight, straight)
+    assert np.all(out_white == 255)
