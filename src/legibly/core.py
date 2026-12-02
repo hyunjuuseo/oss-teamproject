@@ -225,49 +225,4 @@ def clean_text(text):
     """
     raise NotImplementedError
 
-def deskew(image: np.ndarray) -> np.ndarray:
-    """
-    기울어진 필기 이미지의 각도를 감지하여 수평으로 회전 보정합니다.
-    
-    Args:
-        image: 입력 이미지 (BGR 컬러 또는 Grayscale numpy 배열)
-    Returns:
-        수평으로 보정된 이미지 (numpy 배열)
-    """
-    if len(image.shape) == 3:
-        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    else:
-        gray = image.copy()
 
-    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-
-    coords = np.column_stack(np.where(thresh > 0))
-    if len(coords) == 0:
-        return image  
-
-    points = coords[:, ::-1].astype(np.float32)
-    angle = cv2.minAreaRect(points)[-1]
-
-    if angle < -45:
-        angle = 90 + angle
-    elif angle > 45:
-        angle = angle - 90
-
-    if abs(angle) < 0.5:
-        return image
-
-    (h, w) = image.shape[:2]
-    center = (w // 2, h // 2)
-    M = cv2.getRotationMatrix2D(center, angle, 1.0)
-
-    border_value = (255, 255, 255) if len(image.shape) == 3 else 255
-    rotated = cv2.warpAffine(
-        image,
-        M,
-        (w, h),
-        flags=cv2.INTER_CUBIC,
-        borderMode=cv2.BORDER_CONSTANT,
-        borderValue=border_value,
-    )
-
-    return rotated
