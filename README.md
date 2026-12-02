@@ -52,7 +52,7 @@ OCR 인식 기능은 기본 설치에 포함되지 않습니다. 필요할 때�
 pip install "legibly[ocr]"
 ```
 
-OCR extra는 Python 3.10 이상이 필요합니다. `recognize()`를 사용하려면 Tesseract의 `eng`와 `kor` 학습 데이터도 준비하고 `TESSDATA_PREFIX`를 해당 파일이 있는 폴더로 설정해야 합니다.
+OCR extra를 설치하면 EasyOCR와 NumPy가 함께 설치됩니다. EasyOCR의 한국어·영어 모델은 첫 실행 때 내려받습니다. PyTorch를 포함해 설치 용량이 커질 수 있으므로 OCR 기능이 필요할 때만 설치하세요.
 
 #설치 확인하기
 

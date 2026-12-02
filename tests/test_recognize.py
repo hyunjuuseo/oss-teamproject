@@ -1,7 +1,5 @@
 import importlib.util
-import os
 import sys
-from types import SimpleNamespace
 
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -10,34 +8,18 @@ from legibly import ocr
 from legibly.core import detect_text_regions
 from legibly.ocr import recognize
 
-
-def has_tesseract_data():
-    if importlib.util.find_spec("tesserocr") is None:
-        return False
-    try:
-        from tesserocr import PyTessBaseAPI
-        with PyTessBaseAPI(
-            path=os.environ.get("TESSDATA_PREFIX"), lang="kor+eng"
-        ):
-            return True
-    except Exception:
-        return False
-
-
-needs_tesseract = pytest.mark.skipif(
-    not has_tesseract_data(), reason="Tesseract and kor/eng traineddata are required"
+needs_easyocr = pytest.mark.skipif(
+    importlib.util.find_spec("easyocr") is None, reason="EasyOCR is not installed"
 )
 
 
 def save_text_note(tmp_path, lines=("Hello world",)):
-    """Write printed English text and upscale it for OCR."""
+    """Write printed text lines on a white page and return the saved path."""
     font = ImageFont.load_default()
     img = Image.new("L", (500, 70 * len(lines)), 255)
     draw = ImageDraw.Draw(img)
     for i, line in enumerate(lines):
         draw.text((20, 15 + 70 * i), line, font=font, fill=0)
-    resampling = getattr(Image, "Resampling", Image)
-    img = img.resize((img.width * 8, img.height * 8), resampling.NEAREST)
     path = tmp_path / "note.png"
     img.save(path)
     return str(path)
@@ -51,70 +33,43 @@ def region(bbox=(100, 200, 300, 240), ink=True):
     return {"image": img, "bbox": list(bbox)}
 
 
-class FakeIterator:
-    """Stand in for Tesseract's word-level result iterator."""
-
-    def __init__(self, words):
-        self.words = list(words)
-        self.index = 0
-
-    def GetUTF8Text(self, _level):
-        return self.words[self.index][0]
-
-    def Confidence(self, _level):
-        return self.words[self.index][1]
-
-    def BoundingBox(self, _level):
-        return self.words[self.index][2]
-
-    def Next(self, _level):
-        self.index += 1
-        return self.index < len(self.words)
+def box(left, top, right, bottom):
+    """Four corner points, the way EasyOCR's readtext() returns a box."""
+    return [[left, top], [right, top], [right, bottom], [left, bottom]]
 
 
 class FakeReader:
-    """Stand in for the Tesseract API."""
+    """Stands in for easyocr.Reader and returns a fixed readtext() result."""
 
-    def __init__(self, words=(), error=None):
-        self.words = list(words)
-        self.error = error
-        self.images = []
+    def __init__(self, found=(), error=None):
+        self.found, self.error, self.calls = list(found), error, 0
 
-    def SetImage(self, image):
-        self.images.append(image)
-
-    def Recognize(self):
+    def readtext(self, image, **kwargs):
+        self.calls += 1
         if self.error:
             raise self.error
-
-    def GetIterator(self):
-        if self.error:
-            raise self.error
-        return FakeIterator(self.words) if self.words else None
+        return self.found
 
 
 @pytest.fixture
 def use_reader(monkeypatch):
     def install(reader):
-        monkeypatch.setitem(
-            sys.modules,
-            "tesserocr",
-            SimpleNamespace(RIL=SimpleNamespace(WORD=3)),
-        )
-        monkeypatch.setattr(ocr, "_get_tesseract_reader", lambda: reader)
+        monkeypatch.setattr(ocr, "_get_easyocr_reader", lambda: reader)
         return reader
     return install
 
 
-@needs_tesseract
+# --- Tests that run the real EasyOCR engine (first run downloads models) ---
+
+@needs_easyocr
 def test_real_engine_reads_words_line_by_line(tmp_path):
     regions = detect_text_regions(save_text_note(tmp_path, ["Hello world", "Open source"]))
     words = recognize(regions)
-    assert {word["line"] for word in words} == {0, 1}
-    assert all(word["text"] for word in words)
+    assert {w["line"] for w in words} == {0, 1}
+    assert "hello" in " ".join(w["text"] for w in words).lower()
 
 
-@needs_tesseract
+@needs_easyocr
 def test_real_engine_word_has_text_confidence_and_bbox(tmp_path):
     regions = detect_text_regions(save_text_note(tmp_path))
     words = recognize(regions)
@@ -124,14 +79,15 @@ def test_real_engine_word_has_text_confidence_and_bbox(tmp_path):
         assert word["text"] and 0 <= word["confidence"] <= 1
         left, top, right, bottom = word["bbox"]
         r_left, r_top, r_right, r_bottom = regions[word["line"]]["bbox"]
-        assert r_left <= left < right <= r_right
-        assert r_top <= top < bottom <= r_bottom
+        assert r_left <= left < right <= r_right and r_top <= top < bottom <= r_bottom
 
 
-@needs_tesseract
+@needs_easyocr
 def test_real_engine_blank_region_returns_empty_list():
     assert recognize([region(ink=False)]) == []
 
+
+# --- Tests that need no OCR engine ---
 
 def test_missing_image_path_raises_before_recognize(tmp_path):
     with pytest.raises(FileNotFoundError):
@@ -154,36 +110,43 @@ def test_invalid_regions_raise_value_error(bad):
         recognize(bad)
 
 
+# --- Tests that replace EasyOCR with a fake reader ---
+
 def test_word_bbox_is_moved_to_original_image(use_reader):
-    reader = use_reader(FakeReader([("Hi", 91.5, (20, 12, 50, 32))]))
+    use_reader(FakeReader([(box(20, 12, 50, 32), "Hi", 0.915)]))
+    # pad of 10 px is removed: 100 + 20 - 10 = 110, 200 + 12 - 10 = 202
     assert recognize([region()]) == [
-        {"text": "Hi", "bbox": [120, 212, 150, 232], "confidence": 0.915, "line": 0}
+        {"text": "Hi", "bbox": [110, 202, 140, 222], "confidence": 0.915, "line": 0}
     ]
-    assert len(reader.images) == 1
 
 
 def test_words_are_sorted_left_to_right(use_reader):
-    use_reader(FakeReader([
-        ("b", 90, (80, 12, 100, 32)),
-        ("a", 90, (20, 12, 40, 32)),
-    ]))
-    assert [word["text"] for word in recognize([region()])] == ["a", "b"]
+    use_reader(FakeReader([(box(80, 12, 100, 32), "b", 0.9), (box(20, 12, 40, 32), "a", 0.9)]))
+    assert [w["text"] for w in recognize([region()])] == ["a", "b"]
+
+
+def test_box_with_two_words_is_split(use_reader):
+    use_reader(FakeReader([(box(10, 12, 100, 32), "ab cd", 0.8)]))
+    first, second = recognize([region()])
+    assert (first["text"], second["text"]) == ("ab", "cd")
+    assert first["bbox"][0] == 100 and second["bbox"][2] == 190
+    assert first["bbox"][2] < second["bbox"][0]
 
 
 def test_bbox_is_kept_inside_region(use_reader):
-    use_reader(FakeReader([("wide", 70, (0, 0, 220, 60))]))
+    use_reader(FakeReader([(box(0, 0, 220, 60), "wide", 0.7)]))  # reaches into padding
     assert recognize([region()])[0]["bbox"] == [100, 200, 300, 240]
 
 
 def test_empty_text_is_skipped(use_reader):
-    use_reader(FakeReader([("  ", 90, (20, 12, 40, 32))]))
+    use_reader(FakeReader([(box(20, 12, 40, 32), "  ", 0.9)]))
     assert recognize([region()]) == []
 
 
 def test_blank_region_is_not_sent_to_engine(use_reader):
     reader = use_reader(FakeReader())
     assert recognize([region(ink=False)]) == []
-    assert reader.images == []
+    assert reader.calls == 0
 
 
 def test_region_image_is_not_changed(use_reader):
@@ -200,14 +163,24 @@ def test_engine_error_becomes_runtime_error(use_reader):
         recognize([region()])
 
 
-def test_missing_tesserocr_becomes_runtime_error(monkeypatch):
-    monkeypatch.setattr(ocr, "_tesseract_reader", None)
-    monkeypatch.setitem(sys.modules, "tesserocr", None)
-    with pytest.raises(RuntimeError, match="install legibly\\[ocr\\]"):
+def test_missing_easyocr_becomes_runtime_error(monkeypatch):
+    monkeypatch.setattr(ocr, "_easyocr_reader", None)
+    monkeypatch.setitem(sys.modules, "easyocr", None)  # makes `import easyocr` fail
+    with pytest.raises(RuntimeError):
         recognize([region()])
 
 
-def test_reader_is_created_once(monkeypatch):
-    reader = FakeReader()
-    monkeypatch.setattr(ocr, "_tesseract_reader", reader)
-    assert ocr._get_tesseract_reader() is reader
+def test_reader_is_created_once_for_korean_and_english(monkeypatch):
+    created = []
+
+    class FakeEasyocr:
+        class Reader(FakeReader):
+            def __init__(self, langs, **kwargs):
+                super().__init__()
+                created.append(langs)
+
+    monkeypatch.setattr(ocr, "_easyocr_reader", None)
+    monkeypatch.setitem(sys.modules, "easyocr", FakeEasyocr)
+    first = ocr._get_easyocr_reader()
+    assert ocr._get_easyocr_reader() is first
+    assert created == [["ko", "en"]]
