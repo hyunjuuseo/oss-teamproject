@@ -24,5 +24,6 @@ def sharpen(img, amount=1.0):
     if amount == 0:
         return img.copy()
 
+    # A one-pixel sigma targets fine stroke edges on the current image scale.
     blurred = cv2.GaussianBlur(img, (0, 0), sigmaX=1.0)
     return cv2.addWeighted(img, 1 + amount, blurred, -amount, 0)
