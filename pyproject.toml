@@ -14,8 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 ocr = [
-    "easyocr>=1.7",
-    "numpy"
+    "tesserocr>=2.13"
 ]
 test = [
     "pytest"
