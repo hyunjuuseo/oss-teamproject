@@ -55,6 +55,7 @@ def test_success(tmp_path, monkeypatch, capsys):
         assert threshold == 0.7
 
         return {
+            "text": "Hello",
             "results": [{"text": "Hello"}],
             "uncertain": [],
             "processed_image": str(output / "processed.png"),
@@ -71,7 +72,7 @@ def test_success(tmp_path, monkeypatch, capsys):
     ]) == 0
 
     text = capsys.readouterr().out
-    assert "Recognized regions: 1" in text
+    assert "Recognized lines: 1" in text
     assert "Uncertain regions: 0" in text
     assert "result.txt" in text
     assert "result.json" in text

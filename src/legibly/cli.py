@@ -9,6 +9,17 @@ class CLIParser(argparse.ArgumentParser):
 
 
 def main(argv=None):
+    """Run the handwritten note restoration CLI.
+
+    Args:
+        argv (list[str] | None): Command-line arguments.
+
+    Returns:
+        int: 0 on success or 1 on processing failure.
+
+    Raises:
+        SystemExit: 0 for help or 1 for invalid arguments.
+    """
     parser = CLIParser(
         description="Restore handwritten note readability."
     )
@@ -69,7 +80,7 @@ def main(argv=None):
     output = Path(args.output)
 
     print("Restoration completed.")
-    print(f"Recognized regions: {len(result['results'])}")
+    print(f"Recognized lines: {len(result['text'].splitlines())}")
     print(f"Uncertain regions: {len(result['uncertain'])}")
     print(f"Processed image: {result['processed_image']}")
     print(f"TXT: {output / 'result.txt'}")
