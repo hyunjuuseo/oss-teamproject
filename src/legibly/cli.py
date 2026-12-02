@@ -1,8 +1,15 @@
 import argparse
+import sys
+from pathlib import Path
 
 
-def main():
-    parser = argparse.ArgumentParser(
+class CLIParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(1, f"Error: {message}\n")
+
+
+def main(argv=None):
+    parser = CLIParser(
         description="Restore handwritten note readability."
     )
 
@@ -24,19 +31,52 @@ def main():
         help="OCR confidence threshold (0 to 1)."
     )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    if not 0 <= args.threshold <= 1:
-        parser.error("Threshold must be between 0 and 1.")
+    try:
+        if not 0 <= args.threshold <= 1:
+            raise ValueError(
+                "Threshold must be between 0 and 1."
+            )
 
-    from .pipeline import restore
+        source = Path(args.image)
 
-    restore(
-        image_path=args.image,
-        output_dir=args.output,
-        threshold=args.threshold
-    )
+        if not source.is_file():
+            raise FileNotFoundError(
+                f"Image not found: {args.image}"
+            )
+
+        if source.suffix.lower() not in (
+            ".jpg", ".jpeg", ".png"
+        ):
+            raise ValueError(
+                "Only JPG and PNG images are supported."
+            )
+
+        from .pipeline import restore
+
+        result = restore(
+            image_path=args.image,
+            output_dir=args.output,
+            threshold=args.threshold,
+        )
+
+    except (OSError, ValueError, RuntimeError) as error:
+        message = " ".join(str(error).splitlines())
+        print(f"Error: {message}", file=sys.stderr)
+        return 1
+
+    output = Path(args.output)
+
+    print("Restoration completed.")
+    print(f"Recognized regions: {len(result['results'])}")
+    print(f"Uncertain regions: {len(result['uncertain'])}")
+    print(f"Processed image: {result['processed_image']}")
+    print(f"TXT: {output / 'result.txt'}")
+    print(f"JSON: {output / 'result.json'}")
+
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
