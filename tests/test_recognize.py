@@ -15,7 +15,7 @@ needs_easyocr = pytest.mark.skipif(
 
 def save_text_note(tmp_path, lines=("Hello world",)):
     """Write printed text lines on a white page and return the saved path."""
-    font = ImageFont.truetype("DejaVuSans.ttf", 32)
+    font = ImageFont.load_default()
     img = Image.new("L", (500, 70 * len(lines)), 255)
     draw = ImageDraw.Draw(img)
     for i, line in enumerate(lines):

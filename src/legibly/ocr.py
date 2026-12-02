@@ -1,5 +1,4 @@
 """OCR functions of legibly: recognize words in segmented text regions."""
-import numpy as np
 from PIL import Image, ImageOps
 
 _easyocr_reader = None
@@ -63,6 +62,15 @@ def recognize(regions: list[dict]) -> list[dict]:
     """
     if not isinstance(regions, list):
         raise ValueError("regions must be a list of dicts")
+    if not regions:
+        return []
+
+    try:
+        import numpy as np
+    except ImportError as error:
+        raise RuntimeError(
+            "OCR support requires the optional dependencies; install legibly[ocr]"
+        ) from error
 
     pad = 10  # white margin so letters at the edge are not cut off
     results = []

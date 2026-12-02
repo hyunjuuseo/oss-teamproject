@@ -9,12 +9,14 @@ version = "0.1.0"
 description = "Helpers for restoring the legibility of messy handwritten notes"
 requires-python = ">=3.9"
 dependencies = [
-    "Pillow>=9.0",
-    "easyocr>=1.7",
-    "numpy"
+    "Pillow>=9.0"
 ]
 
 [project.optional-dependencies]
+ocr = [
+    "easyocr>=1.7",
+    "numpy"
+]
 test = [
     "pytest"
 ]
