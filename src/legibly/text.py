@@ -2,8 +2,10 @@
 
 import re
 
-# A gap between two lines wider than this times the average gap starts a new paragraph.
-PARAGRAPH_GAP_RATIO = 1.5
+# A gap between two lines taller than this times the average line height starts
+# a new paragraph. It is measured against line height, not the average gap, so
+# a two-line note (one gap, nothing to compare it with) can still be split.
+PARAGRAPH_GAP_RATIO = 1.0
 
 # A line that starts with "-", "•" or "1." is a list item. "1.5" is not.
 _LIST_MARKER = re.compile(r"^(-|•|\d+\.)(?!\d)")
@@ -13,8 +15,8 @@ def clean_text(words):
     """Group OCR words into lines and paragraphs, and join words broken at line ends.
 
     Words whose vertical centers fall inside the same line are put on one line,
-    left to right. A gap between lines wider than 1.5 times the average gap
-    starts a new paragraph. A word at the end of a line that ends with ``-`` is
+    left to right. A gap between lines taller than the average line height
+    (room for a blank line) starts a new paragraph. A word at the end of a line that ends with ``-`` is
     joined with the first word of the next line, unless the next line is a new
     paragraph or a list item (it starts with ``-``, ``•`` or ``1.``).
 
@@ -76,13 +78,11 @@ def _group_lines(words):
 
 def _paragraph_breaks(lines):
     """Return the indexes of lines that start a new paragraph."""
+    if len(lines) < 2:
+        return set()
+    height = sum(_bottom(line) - _top(line) for line in lines) / len(lines)
     gaps = [_top(nxt) - _bottom(prev) for prev, nxt in zip(lines, lines[1:])]
-    if not gaps:
-        return set()
-    average = sum(gaps) / len(gaps)
-    if average <= 0:
-        return set()
-    return {i + 1 for i, gap in enumerate(gaps) if gap > average * PARAGRAPH_GAP_RATIO}
+    return {i + 1 for i, gap in enumerate(gaps) if gap > height * PARAGRAPH_GAP_RATIO}
 
 
 def _join_hyphenated(lines, breaks):

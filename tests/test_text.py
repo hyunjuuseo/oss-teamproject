@@ -42,6 +42,26 @@ def test_wide_gap_between_lines_starts_a_new_paragraph():
     assert texts(clean_text(words)) == [["one"], ["two"], [], ["three"], ["four"]]
 
 
+def test_two_line_note_with_a_blank_line_is_split():
+    # one gap only: an average-gap rule has nothing to compare it with
+    words = [word("제목", [10, 10, 60, 30]), word("본문", [10, 60, 60, 80])]
+    assert texts(clean_text(words)) == [["제목"], [], ["본문"]]
+
+
+def test_title_then_evenly_spaced_body_splits_after_title():
+    words = [
+        word("title", [10, 10, 60, 30]),
+        word("one", [10, 60, 60, 80]),
+        word("two", [10, 90, 60, 110]),
+    ]
+    assert texts(clean_text(words)) == [["title"], [], ["one"], ["two"]]
+
+
+def test_evenly_spaced_lines_stay_one_paragraph():
+    words = [word("one", [10, 10, 60, 30]), word("two", [10, 40, 60, 60])]
+    assert texts(clean_text(words)) == [["one"], ["two"]]
+
+
 def test_hyphen_is_not_joined_across_a_paragraph_break():
     words = [
         word("one", [10, 10, 60, 30]),
