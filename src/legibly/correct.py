@@ -31,6 +31,54 @@ def enhance_contrast(
     enhanced = clahe.apply(normalized)
     return enhanced.copy()
 
+
+def _estimate_skew(image: np.ndarray) -> float:
+    """Estimate text skew angle (in degrees) using horizontal projection profile.
+
+    Searches candidate angles in [-15.0, 15.0] and returns the angle that maximizes
+    the variance of the horizontal projection profile.
+    """
+    if image is None:
+        raise ValueError("Input image must not be None.")
+    if image.size == 0:
+        return 0.0
+
+    gray = image.copy()
+    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+
+    # 흰 이미지 등 전경(글자/객체) 픽셀이 없는 경우
+    if not np.any(thresh > 0):
+        return 0.0
+
+    h, w = thresh.shape[:2]
+    center = (w / 2.0, h / 2.0)
+
+    best_angle = 0.0
+    max_variance = -1.0
+
+    # -15° ~ +15° 범위 탐색 (0.5° 간격)
+    for raw_angle in np.arange(-15.0, 15.5, 0.5):
+        angle = float(raw_angle)
+        rotation_matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
+        rotated = cv2.warpAffine(
+            thresh,
+            rotation_matrix,
+            (w, h),
+            flags=cv2.INTER_NEAREST,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=0,
+        )
+        # 행별 전경 픽셀 합(수평 투영 프로파일)의 분산 계산
+        projection = np.sum(rotated > 0, axis=1, dtype=np.float64)
+        variance = float(np.var(projection))
+
+        if variance > max_variance:
+            max_variance = variance
+            best_angle = angle
+
+    return best_angle
+
+
 def deskew(image: np.ndarray) -> np.ndarray:
     """Straighten a slightly tilted grayscale note image within +-15 degrees.
 
@@ -39,20 +87,16 @@ def deskew(image: np.ndarray) -> np.ndarray:
 
     Returns:
         np.ndarray: Deskewed 2D uint8 grayscale image array.
+
+    Raises:
+        ValueError: If ``image`` is ``None``.
     """
-    if image is None or image.size == 0:
-        return np.array([], dtype=np.uint8) if image is None else image.copy()
-
-    gray = image.copy()
-    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-
-    coords = np.column_stack(np.where(thresh > 0))
-    if len(coords) == 0:
+    if image is None:
+        raise ValueError("Input image must not be None.")
+    if image.size == 0:
         return image.copy()
 
-    # (row, col) -> (x, y) 순서로 변환하여 최소 면적 직사각형 각도 추정
-    points_xy = coords[:, ::-1].astype(np.float32)
-    angle = float(cv2.minAreaRect(points_xy)[-1])
+    angle = _estimate_skew(image)
 
     # 추정 각도를 [-15, 15] 범위로 제한
     angle = max(-15.0, min(15.0, angle))
@@ -61,6 +105,7 @@ def deskew(image: np.ndarray) -> np.ndarray:
     if abs(angle) < 1.0:
         return image.copy()
 
+    gray = image.copy()
     h, w = gray.shape[:2]
     center = (w / 2.0, h / 2.0)
     rotation_matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
@@ -74,4 +119,3 @@ def deskew(image: np.ndarray) -> np.ndarray:
         borderValue=255,
     )
     return deskewed.copy()
-
