@@ -82,7 +82,7 @@ legibly lecture.png --output results --threshold 0.6
 
 - lecture.png: 사용자가 준비한 손글씨 이미지
 - --output: 결과물을 저장할 폴더 (기본값: output)
-- --threshold: OCR 신뢰도 임계값 (기본값 0.6 제안, 팀 합의 후 확정)
+- --threshold: OCR 신뢰도 임계값 (기본값: 0.6)
 
 ### Python 사용법 (구현 후 동작)
 
