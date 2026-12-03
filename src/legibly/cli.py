@@ -38,8 +38,8 @@ def main(argv=None):
     parser.add_argument(
         "--threshold",
         type=float,
-        default=0.7,
-        help="OCR confidence threshold (0 to 1)."
+        default=0.6,
+        help="OCR confidence threshold (0 to 1, default: 0.6)."
     )
 
     args = parser.parse_args(argv)
@@ -73,14 +73,17 @@ def main(argv=None):
         )
 
     except (OSError, ValueError, RuntimeError) as error:
-        message = " ".join(str(error).splitlines())
+        message = " ".join(str(error).splitlines()).strip() or type(error).__name__
         print(f"Error: {message}", file=sys.stderr)
         return 1
 
     output = Path(args.output)
 
     print("Restoration completed.")
-    print(f"Recognized lines: {len(result['text'].splitlines())}")
+    line_count = sum(
+        1 for line in result["text"].splitlines() if line.strip()
+    )
+    print(f"Recognized lines: {line_count}")
     print(f"Uncertain regions: {len(result['uncertain'])}")
     print(f"Processed image: {result['processed_image']}")
     print(f"TXT: {output / 'result.txt'}")

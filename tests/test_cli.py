@@ -22,12 +22,15 @@ def test_missing_image(tmp_path, capsys):
     assert len(error.splitlines()) == 1
 
 
-@pytest.mark.parametrize("threshold", ["2", "-0.1", "abc"])
+@pytest.mark.parametrize("threshold", ["2", "-0.1"])
 def test_invalid_threshold(threshold, capsys):
+    assert main(["note.png", "--threshold", threshold]) == 1
+    assert len(capsys.readouterr().err.splitlines()) == 1
+
+
+def test_non_numeric_threshold(capsys):
     with pytest.raises(SystemExit) as error:
-        main(["note.png", "--threshold", threshold]) if threshold == "abc" else sys.exit(
-            main(["note.png", "--threshold", threshold])
-        )
+        main(["note.png", "--threshold", "abc"])
 
     assert error.value.code == 1
     assert len(capsys.readouterr().err.splitlines()) == 1
@@ -52,10 +55,10 @@ def test_success(tmp_path, monkeypatch, capsys):
     def fake_restore(image_path, output_dir, threshold):
         assert image_path == str(image)
         assert output_dir == str(output)
-        assert threshold == 0.7
+        assert threshold == 0.6
 
         return {
-            "text": "Hello",
+            "text": "Hello\n\nWorld",
             "results": [{"text": "Hello"}],
             "uncertain": [],
             "processed_image": str(output / "processed.png"),
@@ -68,11 +71,10 @@ def test_success(tmp_path, monkeypatch, capsys):
     assert main([
         str(image),
         "--output", str(output),
-        "--threshold", "0.7",
     ]) == 0
 
     text = capsys.readouterr().out
-    assert "Recognized lines: 1" in text
+    assert "Recognized lines: 2" in text
     assert "Uncertain regions: 0" in text
     assert "result.txt" in text
     assert "result.json" in text
