@@ -54,25 +54,37 @@ python -c "import legibly; print('Legibly가 정상적으로 설치되었습니�
 
 ## 3. Quick start
 
-### 개발 버전 설치
+### 설치 확인 (현재 실행 가능)
+
+2장의 설치 방법에 따라 패키지를 설치한 후 다음 명령어로 확인할 수 있습니다.
 
 ```bash
-pip install -e .
+python -c "import legibly; help(legibly)"
 ```
 
-### CLI 사용법
+### 개발 버전 설치
+
+저장소의 소스 코드로 직접 설치하려면 다음 명령어를 사용합니다.
+
+```bash
+git clone https://github.com/hyunjuuseo/oss-teamproject.git
+cd oss-teamproject
+python -m pip install -e .
+```
+
+### CLI 사용법 (구현 후 동작)
 
 CLI 및 통합 함수가 병합되고 전체 기능이 구현되면 다음 명령어로 필기 이미지를 복원할 수 있습니다.
 
 ```bash
-legibly lecture.png --output results --threshold 0.7
+legibly lecture.png --output results --threshold 0.6
 ```
 
-- lecture.png: 입력할 손글씨 이미지
+- lecture.png: 사용자가 준비한 손글씨 이미지
 - --output: 결과물을 저장할 폴더 (기본값: output)
-- --threshold: OCR 신뢰도 임계값 (기본값: 0.7)
+- --threshold: OCR 신뢰도 임계값 (기본값 0.6 제안, 팀 합의 후 확정)
 
-### Python 사용법
+### Python 사용법 (구현 후 동작)
 
 ```python
 from legibly.pipeline import restore
@@ -80,30 +92,56 @@ from legibly.pipeline import restore
 result = restore(
     image_path="lecture.png",
     output_dir="results",
-    threshold=0.7
+    threshold=0.6
 )
 
 print(result["text"])
 ```
 
-### 출력 결과
+### 출력 결과 (구현 후 생성 예정)
 
-results 폴더에 다음 파일이 생성됩니다.
+results 폴더에 다음 파일이 생성될 예정입니다.
 
-- processed.png: 전처리된 이미지
-- result.txt: 정리된 텍스트
-- result.json: OCR 결과, 신뢰도 및 불확실한 영역 정보
+| 파일명 | 설명 |
+| --- | --- |
+| processed.png | 전처리된 이미지 |
+| result.txt | 정리된 텍스트 |
+| result.json | OCR 결과, 신뢰도 및 불확실한 영역 정보 |
 
-### 도움말 확인
+신뢰도가 임계값보다 낮은 단어는 `[?단어?]` 형식으로 표시할 예정입니다.
+이는 사용자가 직접 확인하거나 수정해야 하는 단어를 의미합니다.
 
-CLI가 설치된 개발 환경에서 다음 명령어를 사용할 수 있습니다.
+실제 샘플 이미지와 TXT 출력 예시는 전체 기능 구현 및 통합 테스트 완료 후 추가할 예정입니다.
+
+### 공개 함수
+
+현재 패키지에서 공개하는 함수는 다음과 같습니다.
+
+| 함수 | 설명 | 상태 |
+| --- | --- | --- |
+| resize() | 이미지의 비율을 유지하며 크기를 조정 | 구현 예시 |
+| crop() | 지정된 사각형 영역으로 이미지를 자름 | 구현 예시 |
+| grayscale() | 원본을 유지하며 회색조 이미지 저장 | 구현 예시 |
+
+### 주요 복원 함수
+
+| 함수 | 설명 | 현재 브랜치 상태 |
+| --- | --- | --- |
+| preprocess_image() | 이미지 가독성 및 OCR 정확도 개선 | 구현 예정 |
+| detect_text_regions() | 이미지에서 글자 영역을 줄 단위로 탐지 | 구현 완료 |
+| recognize() | 글자 영역에서 손글씨 텍스트 인식 | 구현 예정 |
+| format_text() | 인식된 텍스트의 형식 정리 | 구현 예정 |
+| clean_text() | 불필요한 공백 및 줄바꿈 정리 | 구현 예정 |
+
+최종 공개 함수 목록은 팀원들의 기능 병합 이후 갱신할 예정입니다.
+
+### 도움말 확인 (CLI 구현 후 동작)
 
 ```bash
 legibly --help
 ```
 
 현재 핵심 기능을 개발 중이며, 실제 이미지 복원 예제는 전체 함수 구현 및 통합 테스트 완료 후 검증할 예정입니다.
-
 
 ## 4. Dependencies
 Legibly는 손글씨 이미지의 가독성 개선 및 텍스트 추출을 위한 Python 프로젝트입니다.
