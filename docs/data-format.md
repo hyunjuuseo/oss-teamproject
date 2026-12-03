@@ -113,7 +113,8 @@
 
 - 입력: `lines: list[list[dict]]`, `threshold: float`
 - 반환: `tuple[str, list[dict]]`
-- threshold 기본값: 0.6 (제안)
+- threshold 기본값: 0.6 (팀원 합의 완료)
+- CLI, `restore()`, `mark_uncertain()`의 기본값은 모두 0.6으로 통일한다.
 - threshold 허용 범위: 0~1
 - 신뢰도가 threshold보다 낮은 단어를 `[?단어?]` 형식으로 표시한다.
 - 신뢰도가 threshold와 동일한 단어는 표시하지 않는다.
@@ -202,7 +203,6 @@ JSON 출력 예시:
 - OCR 결과의 단어 단위 반환 형식
 - `clean_text()`와 `mark_uncertain()`의 연결 방식
 - `format_text()`의 별도 호출 제외 여부
-- 신뢰도 임계값 0.6 통일 여부
 - 최종 JSON 출력 구조
 
 팀원 합의 후 데이터 형식을 확정하고 restore pipeline 및 CLI에 동일하게 반영한다.
