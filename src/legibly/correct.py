@@ -40,9 +40,7 @@ def _estimate_skew(image: np.ndarray) -> float:
     if image.size == 0:
         return 0.0
 
-    gray = image.copy()
-    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-
+    _, thresh = cv2.threshold(image, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     if not np.any(thresh > 0):
         return 0.0
 
@@ -96,13 +94,12 @@ def deskew(image: np.ndarray) -> np.ndarray:
     if abs(angle) < 1.0:
         return image.copy()
 
-    gray = image.copy()
-    h, w = gray.shape[:2]
+    h, w = image.shape[:2]
     center = (w / 2.0, h / 2.0)
     rotation_matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
 
     deskewed = cv2.warpAffine(
-        gray,
+        image,
         rotation_matrix,
         (w, h),
         flags=cv2.INTER_CUBIC,
