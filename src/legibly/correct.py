@@ -27,3 +27,82 @@ def enhance_contrast(
     normalized = cv2.divide(image, background, scale=255)
     clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tile_grid_size)
     return clahe.apply(normalized)
+
+def _estimate_skew(image: np.ndarray) -> float:
+    """Estimate text skew angle (in degrees) using horizontal projection profile.
+
+    Searches candidate angles in [-15.0, 15.0] and returns the angle that maximizes
+    the variance of the horizontal projection profile.
+    """
+    if image is None:
+        raise ValueError("Input image must not be None.")
+    if image.size == 0:
+        return 0.0
+
+    _, thresh = cv2.threshold(image, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    if not np.any(thresh > 0):
+        return 0.0
+
+    h, w = thresh.shape[:2]
+    center = (w / 2.0, h / 2.0)
+
+    best_angle = 0.0
+    max_variance = -1.0
+
+    for raw_angle in np.arange(-15.0, 15.5, 0.5):
+        angle = float(raw_angle)
+        rotation_matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
+        rotated = cv2.warpAffine(
+            thresh,
+            rotation_matrix,
+            (w, h),
+            flags=cv2.INTER_NEAREST,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=0,
+        )
+        projection = np.sum(rotated > 0, axis=1, dtype=np.float64)
+        variance = float(np.var(projection))
+
+        if variance > max_variance:
+            max_variance = variance
+            best_angle = angle
+
+    return best_angle
+
+
+def deskew(image: np.ndarray) -> np.ndarray:
+    """Straighten a slightly tilted grayscale note image within +-15 degrees.
+
+    Args:
+        image (np.ndarray): 2D uint8 grayscale image array.
+
+    Returns:
+        np.ndarray: Deskewed 2D uint8 grayscale image array.
+
+    Raises:
+        ValueError: If ``image`` is ``None``.
+    """
+    if image is None:
+        raise ValueError("Input image must not be None.")
+    if image.size == 0:
+        return image.copy()
+
+    angle = _estimate_skew(image)
+    angle = max(-15.0, min(15.0, angle))
+
+    if abs(angle) < 1.0:
+        return image.copy()
+
+    h, w = image.shape[:2]
+    center = (w / 2.0, h / 2.0)
+    rotation_matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
+
+    deskewed = cv2.warpAffine(
+        image,
+        rotation_matrix,
+        (w, h),
+        flags=cv2.INTER_CUBIC,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=255,
+    )
+    return deskewed.copy()
