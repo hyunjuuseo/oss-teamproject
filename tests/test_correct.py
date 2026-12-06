@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 import pytest
+
 from legibly.correct import _estimate_skew, deskew, enhance_contrast
 
 
@@ -16,6 +17,8 @@ def _rotate_image(img: np.ndarray, angle_deg: float) -> np.ndarray:
         borderValue=255,
     )
 
+
+# Enhance contrast tests
 
 def test_enhance_contrast_gradient_reduces_left_right_diff():
     x = np.linspace(30, 220, 200, dtype=np.float32)
@@ -44,6 +47,9 @@ def test_enhance_contrast_uniform_and_input_unchanged():
     snapshot = sample.copy()
     _ = enhance_contrast(sample)
     assert np.array_equal(sample, snapshot)
+
+
+# Deskew tests
 
 def _make_text_lines_image() -> np.ndarray:
     img = np.full((180, 260), 255, dtype=np.uint8)
@@ -92,6 +98,15 @@ def test_deskew_outputs_shape_and_dtype():
 
     assert out.shape == tilted.shape
     assert out.dtype == tilted.dtype
+
+    # deskew 이후 남은 기울기가 1도 미만인지 확인
+    assert abs(_estimate_skew(out)) < 1.0
+
+
+def test_deskew_none_raises_value_error():
+    with pytest.raises(ValueError):
+        deskew(None)
+
 
 
 def test_deskew_none_raises_value_error():
