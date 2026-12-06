@@ -1,20 +1,7 @@
-import cv2
+
 import numpy as np
 
-from legibly.correct import deskew, enhance_contrast
-
-
-def _rotate_image(img: np.ndarray, angle_deg: float) -> np.ndarray:
-    h, w = img.shape[:2]
-    matrix = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), angle_deg, 1.0)
-    return cv2.warpAffine(
-        img,
-        matrix,
-        (w, h),
-        flags=cv2.INTER_CUBIC,
-        borderMode=cv2.BORDER_CONSTANT,
-        borderValue=255,
-    )
+from legibly.correct import enhance_contrast
 
 
 def test_enhance_contrast_gradient_reduces_left_right_diff():
@@ -44,3 +31,4 @@ def test_enhance_contrast_uniform_and_input_unchanged():
     snapshot = sample.copy()
     _ = enhance_contrast(sample)
     assert np.array_equal(sample, snapshot)
+
