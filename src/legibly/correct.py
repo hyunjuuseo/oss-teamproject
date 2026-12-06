@@ -29,10 +29,18 @@ def enhance_contrast(
     return clahe.apply(normalized)
 
 def _estimate_skew(image: np.ndarray) -> float:
-    """Estimate text skew angle (in degrees) using horizontal projection profile.
+    """Estimate the correction angle of text skew in degrees.
 
-    Searches candidate angles in [-15.0, 15.0] and returns the angle that maximizes
-    the variance of the horizontal projection profile.
+    Searches candidate angles in [-15.0, 15.0] and returns the angle
+    that maximizes the variance of the horizontal projection profile.
+
+    Args:
+        image (np.ndarray): 2D uint8 grayscale image array.
+
+    Returns:
+        float: Correction angle in degrees to pass to deskew().
+            The returned angle is the rotation correction angle,
+            not the original image tilt angle.
     """
     if image is None:
         raise ValueError("Input image must not be None.")
