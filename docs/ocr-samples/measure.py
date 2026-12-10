@@ -29,6 +29,10 @@ def normalized(text):
     return " ".join(unicodedata.normalize("NFC", text).split())
 
 
+def markdown_cell(text):
+    return str(text).replace("|", r"\|").replace("\n", " ")
+
+
 def distance(left, right):
     previous = list(range(len(right) + 1))
     for row, char in enumerate(left, 1):
@@ -101,9 +105,16 @@ def main():
                 totals[engine][1] += denominator
                 row.append(f"{errors}/{denominator} ({errors / denominator:.1%})")
             if easy_text is None:
-                print(f"| {sample} | `{truth}` | — | — | `{tess_text}` | {row[0]} |")
+                print(
+                    f"| {sample} | `{markdown_cell(truth)}` | — | — | "
+                    f"`{markdown_cell(tess_text)}` | {row[0]} |"
+                )
             else:
-                print(f"| {sample} | `{truth}` | `{easy_text}` | {row[0]} | `{tess_text}` | {row[1]} |")
+                print(
+                    f"| {sample} | `{markdown_cell(truth)}` | "
+                    f"`{markdown_cell(easy_text)}` | {row[0]} | "
+                    f"`{markdown_cell(tess_text)}` | {row[1]} |"
+                )
         print("\n| Engine | Overall CER |\n|---|---:|")
         for engine, (errors, chars) in totals.items():
             if chars == 0:
