@@ -5,9 +5,13 @@ Install EasyOCR, tesserocr, and Tesseract with kor/eng traineddata, then run:
 
 To measure only the combined Tesseract configuration:
     python docs/ocr-samples/measure.py --tesseract-only
+
+To compare your own PNG samples, create a CSV manifest and run:
+    python docs/ocr-samples/measure.py --manifest samples.csv --samples-dir images
 """
 from pathlib import Path
 import argparse
+import csv
 import unicodedata
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -15,14 +19,7 @@ from tesserocr import PSM, PyTessBaseAPI
 
 
 ROOT = Path(__file__).resolve().parent
-SAMPLES = {
-    "ko-01": ("오늘은 도서관에서 운영체제를 공부했다.", "ko"),
-    "ko-02": ("파일을 저장하고 오류를 다시 확인했다.", "ko"),
-    "ko-03": ("작은 메모도 날짜와 함께 기록해 둔다.", "ko"),
-    "en-01": ("Today I studied operating systems at the library.", "en"),
-    "en-02": ("Save the file and check the error again.", "en"),
-    "en-03": ("Keep short notes with the date.", "en"),
-}
+DEFAULT_MANIFEST = ROOT / "samples.csv"
 
 
 def normalized(text):
@@ -44,24 +41,49 @@ def distance(left, right):
     return previous[-1]
 
 
-def generate_samples(font_path, output_dir):
-    """Create six synthetic samples; the caller supplies the OFL font file."""
+def read_manifest(path):
+    """Read image names, ground truths, languages, and synthetic variants."""
+    required = {"filename", "ground_truth", "language", "variation"}
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"manifest must contain: {', '.join(sorted(required))}")
+        samples = list(reader)
+    if not samples:
+        raise ValueError("manifest has no samples")
+    filenames = set()
+    for sample in samples:
+        filename = Path(sample["filename"])
+        if filename.name != sample["filename"] or filename.suffix.lower() != ".png":
+            raise ValueError("manifest filenames must be local PNG file names")
+        if filename.name in filenames:
+            raise ValueError(f"duplicate sample filename: {filename.name}")
+        filenames.add(filename.name)
+        if not sample["ground_truth"] or sample["language"] not in {"ko", "en"}:
+            raise ValueError(f"invalid ground truth or language for {filename.name}")
+        if sample["variation"] not in {"plain", "tilted", "soft"}:
+            raise ValueError(f"invalid variation for {filename.name}")
+    return samples
+
+
+def generate_samples(samples, font_path, output_dir):
+    """Create synthetic samples; the caller supplies the OFL font file."""
     output_dir.mkdir(parents=True, exist_ok=True)
     font = ImageFont.truetype(str(font_path), 112)
-    for sample, (text, _language) in SAMPLES.items():
+    for sample in samples:
         image = Image.new("L", (2300, 240), 255)
         draw = ImageDraw.Draw(image)
-        color = 125 if sample.endswith("03") else 0
-        bounds = draw.textbbox((0, 0), text, font=font)
+        color = 125 if sample["variation"] == "soft" else 0
+        bounds = draw.textbbox((0, 0), sample["ground_truth"], font=font)
         y = (240 - (bounds[3] - bounds[1])) // 2 - bounds[1]
-        draw.text((40, y), text, font=font, fill=color)
-        if sample.endswith("02"):
+        draw.text((40, y), sample["ground_truth"], font=font, fill=color)
+        if sample["variation"] == "tilted":
             image = image.rotate(
                 2, resample=Image.Resampling.BICUBIC, fillcolor=255
             )
-        elif sample.endswith("03"):
+        elif sample["variation"] == "soft":
             image = image.filter(ImageFilter.GaussianBlur(radius=1))
-        image.save(output_dir / f"{sample}.png")
+        image.save(output_dir / sample["filename"])
 
 
 def main():
@@ -70,13 +92,15 @@ def main():
     parser.add_argument("--generate", action="store_true")
     parser.add_argument("--font", type=Path)
     parser.add_argument("--samples-dir", type=Path)
+    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     args = parser.parse_args()
+    samples = read_manifest(args.manifest)
     if args.generate:
         if args.font is None:
             parser.error("--generate requires --font with the Nanum Pen Script font file")
         if args.samples_dir is None:
             parser.error("--generate requires --samples-dir to preserve the committed samples")
-        generate_samples(args.font, args.samples_dir)
+        generate_samples(samples, args.font, args.samples_dir)
     samples_dir = args.samples_dir or ROOT
     easy = None
     if not args.tesseract_only:
@@ -86,8 +110,10 @@ def main():
         totals = {"EasyOCR": [0, 0], "Tesseract kor+eng": [0, 0]}
         print("| Sample | Ground truth | EasyOCR output | EasyOCR CER | Tesseract kor+eng output | Tesseract CER |")
         print("|---|---|---|---:|---|---:|")
-        for sample, (truth, _language) in SAMPLES.items():
-            image = Image.open(samples_dir / f"{sample}.png").convert("RGB")
+        for sample in samples:
+            name = Path(sample["filename"]).stem
+            truth = sample["ground_truth"]
+            image = Image.open(samples_dir / sample["filename"]).convert("RGB")
             easy_text = (
                 " ".join(easy.readtext(image, detail=0, paragraph=True))
                 if easy else None
@@ -106,12 +132,12 @@ def main():
                 row.append(f"{errors}/{denominator} ({errors / denominator:.1%})")
             if easy_text is None:
                 print(
-                    f"| {sample} | `{markdown_cell(truth)}` | — | — | "
+                    f"| {name} | `{markdown_cell(truth)}` | — | — | "
                     f"`{markdown_cell(tess_text)}` | {row[0]} |"
                 )
             else:
                 print(
-                    f"| {sample} | `{markdown_cell(truth)}` | "
+                    f"| {name} | `{markdown_cell(truth)}` | "
                     f"`{markdown_cell(easy_text)}` | {row[0]} | "
                     f"`{markdown_cell(tess_text)}` | {row[1]} |"
                 )
