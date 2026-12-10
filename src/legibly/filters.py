@@ -1,0 +1,67 @@
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+
+def load_image(path):
+    """Load a JPG, JPEG, or PNG file as a BGR image.
+
+    The path is opened before its extension is checked, so missing files
+    raise FileNotFoundError regardless of their extension.
+
+    Args:
+        path: Path to an image file of at most 10 MiB.
+
+    Returns:
+        numpy.ndarray: A uint8 array with shape (height, width, 3).
+
+    Raises:
+        FileNotFoundError: If the path does not exist.
+        IsADirectoryError: If the OS reports that the path is a directory.
+        PermissionError: If the OS denies access, including for directory
+            paths on Windows.
+        ValueError: If the extension is unsupported, the file is too large,
+            or OpenCV cannot decode it.
+
+    Examples:
+        >>> image = load_image("notes.png")
+        >>> image.shape[2]
+        3
+    """
+    path = Path(path)
+    limit = 10 * 1024 * 1024
+    with path.open("rb") as image_file:
+        if path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+            raise ValueError(f"Supported image formats: JPG, JPEG, PNG ({path})")
+        data = image_file.read(limit + 1)
+
+    if len(data) > limit:
+        raise ValueError(f"Image exceeds the 10 MiB size limit: {path}")
+    if not data:
+        raise ValueError(f"Cannot decode image: {path}")
+    try:
+        image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error as error:
+        raise ValueError(f"Cannot decode image: {path}") from error
+    if image is None:
+        raise ValueError(f"Cannot decode image: {path}")
+    return image
+
+
+def to_grayscale(img):
+    """Convert a BGR image to a single brightness channel.
+
+    Args:
+        img: A uint8 BGR or two-dimensional grayscale array.
+
+    Returns:
+        numpy.ndarray: A new two-dimensional uint8 array.
+
+    Examples:
+        >>> to_grayscale(np.zeros((2, 3, 3), dtype=np.uint8)).shape
+        (2, 3)
+    """
+    if img.ndim == 2:
+        return img.copy()
+    return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)

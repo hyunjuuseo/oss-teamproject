@@ -8,6 +8,7 @@ nav:
   - Team rules: team-rules.md
   - API: api.md
   - OCR engine comparison: ocr-engine-comparison.md
+  - Data format: data-format.md
 plugins:
   - search
   - mkdocstrings:
