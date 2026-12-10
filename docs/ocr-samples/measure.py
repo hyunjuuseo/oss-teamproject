@@ -10,7 +10,7 @@ from pathlib import Path
 import argparse
 import unicodedata
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from tesserocr import PSM, PyTessBaseAPI
 
 
@@ -40,10 +40,40 @@ def distance(left, right):
     return previous[-1]
 
 
+def generate_samples(font_path, output_dir):
+    """Create six synthetic samples; the caller supplies the OFL font file."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    font = ImageFont.truetype(str(font_path), 112)
+    for sample, (text, _language) in SAMPLES.items():
+        image = Image.new("L", (2300, 240), 255)
+        draw = ImageDraw.Draw(image)
+        color = 125 if sample.endswith("03") else 0
+        bounds = draw.textbbox((0, 0), text, font=font)
+        y = (240 - (bounds[3] - bounds[1])) // 2 - bounds[1]
+        draw.text((40, y), text, font=font, fill=color)
+        if sample.endswith("02"):
+            image = image.rotate(
+                2, resample=Image.Resampling.BICUBIC, fillcolor=255
+            )
+        elif sample.endswith("03"):
+            image = image.filter(ImageFilter.GaussianBlur(radius=1))
+        image.save(output_dir / f"{sample}.png")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tesseract-only", action="store_true")
+    parser.add_argument("--generate", action="store_true")
+    parser.add_argument("--font", type=Path)
+    parser.add_argument("--samples-dir", type=Path)
     args = parser.parse_args()
+    if args.generate:
+        if args.font is None:
+            parser.error("--generate requires --font with the Nanum Pen Script font file")
+        if args.samples_dir is None:
+            parser.error("--generate requires --samples-dir to preserve the committed samples")
+        generate_samples(args.font, args.samples_dir)
+    samples_dir = args.samples_dir or ROOT
     easy = None
     if not args.tesseract_only:
         import easyocr
@@ -53,7 +83,7 @@ def main():
         print("| Sample | Ground truth | EasyOCR output | EasyOCR CER | Tesseract kor+eng output | Tesseract CER |")
         print("|---|---|---|---:|---|---:|")
         for sample, (truth, _language) in SAMPLES.items():
-            image = Image.open(ROOT / f"{sample}.png").convert("RGB")
+            image = Image.open(samples_dir / f"{sample}.png").convert("RGB")
             easy_text = (
                 " ".join(easy.readtext(image, detail=0, paragraph=True))
                 if easy else None

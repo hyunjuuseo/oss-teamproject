@@ -10,7 +10,7 @@ EasyOCR와 Tesseract를 같은 한글·영어 필기체 이미지 6장에 실행
 - 샘플: 한글 3장, 영어 3장. 각 이미지에 정답 문장 하나를 넣었다. `ko-02`, `en-02`는 약간 기울였고 `ko-03`, `en-03`은 대비를 낮추고 흐림을 더했다.
 - 글꼴 크기: 112 px. 이미지 크기: 2300 × 240 px.
 - CER은 NFC 정규화와 앞뒤·중복 공백 정리 뒤, 공백과 문장부호를 포함해 계산했다. `CER = 편집 거리(삽입 + 삭제 + 대치) / 정답 문자 수`.
-- 샘플 이미지와 비교 스크립트는 [`docs/ocr-samples/`](ocr-samples/)에 있다. [`measure.py`](ocr-samples/measure.py)는 저장된 샘플로 EasyOCR 및 Tesseract `kor+eng`를 실행하고 원본 출력과 CER 표를 생성한다. 실행하려면 두 엔진과 `kor`/`eng` traineddata가 설치되어 있어야 한다.
+- 샘플 이미지와 생성·비교 스크립트는 [`docs/ocr-samples/`](ocr-samples/)에 있다. [`measure.py`](ocr-samples/measure.py)는 저장된 이미지로 OCR과 CER 표를 만들고, `--generate --font <Nanum Pen Script 글꼴 경로> --samples-dir <출력 폴더>`를 주면 같은 정답 문장 여섯 개로 2300 × 240 px 합성 이미지를 생성한 뒤 그 이미지도 측정한다. `ko-02`와 `en-02`는 2도 회전하고, `ko-03`과 `en-03`은 낮은 대비와 Gaussian blur를 적용한다. 글꼴 파일은 저장소에 넣지 않았으므로 [Nanum Pen Script](https://github.com/google/fonts/tree/main/ofl/nanumpenscript) 파일 경로를 지정해야 한다. 두 OCR 엔진과 `kor`/`eng` traineddata가 설치되어 있어야 하며, EasyOCR 없이 Tesseract만 실행할 때는 `--tesseract-only`를 추가한다.
 - 사용 글꼴의 SIL Open Font License 전문은 [`OFL.txt`](ocr-samples/OFL.txt)에 포함했다. 글꼴 파일 자체는 저장소에 추가하지 않았다.
 
 ## Results
