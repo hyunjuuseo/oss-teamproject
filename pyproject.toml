@@ -15,6 +15,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+ocr = [
+    "tesserocr>=2.13"
+]
 test = [
     "pytest"
 ]
