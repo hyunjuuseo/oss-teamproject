@@ -70,6 +70,8 @@ def test_estimate_skew_within_tolerance():
 
     assert abs(abs(est_pos) - 5.0) <= 1.0
     assert abs(abs(est_neg) - 5.0) <= 1.0
+    # 양수/음수 회전 입력에 대해 보정 각도 부호가 서로 반대인지 확인
+    assert est_pos * est_neg < 0
 
 
 def test_deskew_straight_and_white():
@@ -82,10 +84,12 @@ def test_deskew_straight_and_white():
     out_white = deskew(white)
 
     assert out_straight.shape == straight.shape
+    assert out_straight.dtype == straight.dtype
     assert np.array_equal(out_straight, straight)
     assert out_straight is not straight
 
     assert out_white.shape == white.shape
+    assert out_white.dtype == white.dtype
     assert np.all(out_white == 255)
     assert out_white is not white
 
@@ -98,15 +102,10 @@ def test_deskew_outputs_shape_and_dtype():
 
     assert out.shape == tilted.shape
     assert out.dtype == tilted.dtype
+    assert out is not tilted
 
     # deskew 이후 남은 기울기가 1도 미만인지 확인
     assert abs(_estimate_skew(out)) < 1.0
-
-
-def test_deskew_none_raises_value_error():
-    with pytest.raises(ValueError):
-        deskew(None)
-
 
 
 def test_deskew_none_raises_value_error():
