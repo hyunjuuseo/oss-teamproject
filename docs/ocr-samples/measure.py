@@ -100,6 +100,8 @@ def main():
             parser.error("--generate requires --font with the Nanum Pen Script font file")
         if args.samples_dir is None:
             parser.error("--generate requires --samples-dir to preserve the committed samples")
+        if args.samples_dir.resolve() == ROOT.resolve():
+            parser.error("--samples-dir cannot be the directory containing the committed samples")
         generate_samples(samples, args.font, args.samples_dir)
     samples_dir = args.samples_dir or ROOT
     easy = None
