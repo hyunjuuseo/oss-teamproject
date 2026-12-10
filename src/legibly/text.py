@@ -62,6 +62,67 @@ def clean_text(words):
     return result
 
 
+def mark_uncertain(lines, threshold=0.6):
+    """Wrap words whose confidence is below ``threshold`` as ``[?word?]`` and list them.
+
+    Each line becomes its words joined by one space. An empty list ``[]``
+    becomes an empty line. A word with confidence lower than ``threshold``
+    is wrapped as ``[?word?]``; a word exactly at ``threshold`` is not.
+
+    Args:
+        lines (list[list[dict]]): Lines from ``clean_text()``. Each word has
+            ``text`` (str), ``confidence`` (float, 0 to 1) and
+            ``bbox`` (list[int], ``[x1, y1, x2, y2]``).
+        threshold (float): Words with confidence below this are marked.
+            Must be between 0 and 1. Defaults to 0.6.
+
+    Returns:
+        tuple[str, list[dict]]: The marked text, lines joined by ``"\\n"``,
+        and the marked words in reading order. Each marked word has
+        ``line`` (int, 1-based line number in the returned text, empty
+        lines included), ``text`` (str, without the marks),
+        ``confidence`` (float) and ``bbox`` (list[int]).
+        The input is not changed.
+
+    Raises:
+        ValueError: If ``threshold`` is not between 0 and 1.
+
+    Examples:
+        >>> lines = [
+        ...     [{"text": "정보이론", "confidence": 0.9, "bbox": [10, 10, 90, 40]}],
+        ...     [],
+        ...     [{"text": "엔트로피", "confidence": 0.42, "bbox": [10, 80, 90, 110]}],
+        ... ]
+        >>> text, uncertain = mark_uncertain(lines)
+        >>> print(text)
+        정보이론
+        <BLANKLINE>
+        [?엔트로피?]
+        >>> uncertain[0]["line"]
+        3
+    """
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be between 0 and 1")
+
+    rows = []
+    uncertain = []
+    for number, line in enumerate(lines, start=1):
+        parts = []
+        for word in line:
+            if word["confidence"] < threshold:
+                parts.append(f"[?{word['text']}?]")
+                uncertain.append({
+                    "line": number,
+                    "text": word["text"],
+                    "confidence": word["confidence"],
+                    "bbox": list(word["bbox"]),
+                })
+            else:
+                parts.append(word["text"])
+        rows.append(" ".join(parts))
+    return "\n".join(rows), uncertain
+
+
 def _group_lines(words):
     """Put words whose vertical center falls inside the current line on that line."""
     lines = []
