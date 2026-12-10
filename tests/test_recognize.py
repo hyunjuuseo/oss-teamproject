@@ -16,9 +16,9 @@ def has_tesseract_data():
         return False
     try:
         from tesserocr import PyTessBaseAPI
-        with PyTessBaseAPI(
-            path=os.environ.get("TESSDATA_PREFIX"), lang="kor+eng"
-        ):
+        data_path = os.environ.get("TESSDATA_PREFIX")
+        kwargs = {"path": data_path} if data_path else {}
+        with PyTessBaseAPI(lang="kor+eng", **kwargs):
             return True
     except Exception:
         return False
@@ -211,3 +211,22 @@ def test_reader_is_created_once(monkeypatch):
     reader = FakeReader()
     monkeypatch.setattr(ocr, "_tesseract_reader", reader)
     assert ocr._get_tesseract_reader() is reader
+
+
+def test_reader_omits_missing_tessdata_path(monkeypatch):
+    calls = []
+
+    class Reader:
+        def __init__(self, **kwargs):
+            calls.append(kwargs)
+
+    monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
+    monkeypatch.setattr(ocr, "_tesseract_reader", None)
+    monkeypatch.setitem(
+        sys.modules,
+        "tesserocr",
+        SimpleNamespace(PSM=SimpleNamespace(SINGLE_LINE=7), PyTessBaseAPI=Reader),
+    )
+
+    assert isinstance(ocr._get_tesseract_reader(), Reader)
+    assert calls == [{"lang": "kor+eng", "psm": 7}]

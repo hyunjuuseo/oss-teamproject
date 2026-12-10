@@ -22,11 +22,8 @@ def _get_tesseract_reader():
 
     data_path = os.environ.get("TESSDATA_PREFIX")
     try:
-        _tesseract_reader = PyTessBaseAPI(
-            path=data_path,
-            lang="kor+eng",
-            psm=PSM.SINGLE_LINE,
-        )
+        kwargs = {"path": data_path} if data_path else {}
+        _tesseract_reader = PyTessBaseAPI(lang="kor+eng", psm=PSM.SINGLE_LINE, **kwargs)
     except RuntimeError as error:
         raise RuntimeError(
             "Tesseract needs the Korean and English traineddata files; "
