@@ -42,8 +42,7 @@ def _estimate_skew(image: np.ndarray) -> float:
             The returned angle is the rotation correction angle,
             not the original image tilt angle.
     """
-    if image is None:
-        raise ValueError("Input image must not be None.")
+
     if image.size == 0:
         return 0.0
 
