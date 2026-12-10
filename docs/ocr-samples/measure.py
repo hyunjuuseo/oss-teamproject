@@ -1,0 +1,85 @@
+"""Reproduce the OCR comparison in ocr-engine-comparison.md.
+
+Install EasyOCR, tesserocr, and Tesseract with kor/eng traineddata, then run:
+    python docs/ocr-samples/measure.py
+
+To measure only the combined Tesseract configuration:
+    python docs/ocr-samples/measure.py --tesseract-only
+"""
+from pathlib import Path
+import argparse
+import unicodedata
+
+from PIL import Image
+from tesserocr import PSM, PyTessBaseAPI
+
+
+ROOT = Path(__file__).resolve().parent
+SAMPLES = {
+    "ko-01": ("오늘은 도서관에서 운영체제를 공부했다.", "ko"),
+    "ko-02": ("파일을 저장하고 오류를 다시 확인했다.", "ko"),
+    "ko-03": ("작은 메모도 날짜와 함께 기록해 둔다.", "ko"),
+    "en-01": ("Today I studied operating systems at the library.", "en"),
+    "en-02": ("Save the file and check the error again.", "en"),
+    "en-03": ("Keep short notes with the date.", "en"),
+}
+
+
+def normalized(text):
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def distance(left, right):
+    previous = list(range(len(right) + 1))
+    for row, char in enumerate(left, 1):
+        current = [row]
+        for col, other in enumerate(right, 1):
+            current.append(min(current[-1] + 1, previous[col] + 1,
+                               previous[col - 1] + (char != other)))
+        previous = current
+    return previous[-1]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tesseract-only", action="store_true")
+    args = parser.parse_args()
+    easy = None
+    if not args.tesseract_only:
+        import easyocr
+        easy = easyocr.Reader(["ko", "en"], gpu=False)
+    with PyTessBaseAPI(lang="kor+eng", psm=PSM.SINGLE_LINE) as tess:
+        totals = {"EasyOCR": [0, 0], "Tesseract kor+eng": [0, 0]}
+        print("| Sample | Ground truth | EasyOCR output | EasyOCR CER | Tesseract kor+eng output | Tesseract CER |")
+        print("|---|---|---|---:|---|---:|")
+        for sample, (truth, _language) in SAMPLES.items():
+            image = Image.open(ROOT / f"{sample}.png").convert("RGB")
+            easy_text = (
+                " ".join(easy.readtext(image, detail=0, paragraph=True))
+                if easy else None
+            )
+            tess.SetImage(image)
+            tess_text = (tess.GetUTF8Text() or "").strip()
+            row = []
+            engine_results = [("Tesseract kor+eng", tess_text)]
+            if easy_text is not None:
+                engine_results.insert(0, ("EasyOCR", easy_text))
+            for engine, text in engine_results:
+                errors = distance(normalized(truth), normalized(text))
+                denominator = len(normalized(truth))
+                totals[engine][0] += errors
+                totals[engine][1] += denominator
+                row.append(f"{errors}/{denominator} ({errors / denominator:.1%})")
+            if easy_text is None:
+                print(f"| {sample} | `{truth}` | — | — | `{tess_text}` | {row[0]} |")
+            else:
+                print(f"| {sample} | `{truth}` | `{easy_text}` | {row[0]} | `{tess_text}` | {row[1]} |")
+        print("\n| Engine | Overall CER |\n|---|---:|")
+        for engine, (errors, chars) in totals.items():
+            if chars == 0:
+                continue
+            print(f"| {engine} | {errors}/{chars} ({errors / chars:.1%}) |")
+
+
+if __name__ == "__main__":
+    main()
