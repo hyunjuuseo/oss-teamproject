@@ -13,6 +13,7 @@ from pathlib import Path
 import argparse
 import csv
 import unicodedata
+import numpy as np
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from tesserocr import PSM, PyTessBaseAPI
@@ -117,7 +118,11 @@ def main():
             truth = sample["ground_truth"]
             image = Image.open(samples_dir / sample["filename"]).convert("RGB")
             easy_text = (
-                " ".join(easy.readtext(image, detail=0, paragraph=True))
+                " ".join(easy.readtext(
+    np.array(image),
+    detail=0,
+    paragraph=True
+))
                 if easy else None
             )
             tess.SetImage(image)
