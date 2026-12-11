@@ -13,11 +13,6 @@ SAMPLES = Path(__file__).resolve().parents[1] / "samples"
     "filename",
     ["note1.png", "note2.png", "note3.jpg"],
 )
-@pytest.mark.xfail(
-    raises=NotImplementedError,
-    strict=True,
-    reason="Waiting for full pipeline integration",
-)
 def test_end_to_end(tmp_path, filename):
     from legibly.pipeline import restore
 
@@ -90,11 +85,6 @@ def test_unsupported_format(tmp_path):
         )
 
 
-@pytest.mark.xfail(
-    raises=NotImplementedError,
-    strict=True,
-    reason="Waiting for image preprocessing implementation",
-)
 def test_corrupted_image(tmp_path):
     from legibly.pipeline import restore
 
