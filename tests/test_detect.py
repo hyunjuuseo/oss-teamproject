@@ -70,6 +70,39 @@ def test_non_image_file_raises_value_error(tmp_path):
         detect_text_regions(str(path))
 
 
+def test_thin_stroke_between_lines_does_not_join_them(tmp_path):
+    # Two lines joined by a 2 px wide stroke, so no empty row separates them.
+    lines = [(10, 10, 499, 24), (10, 40, 499, 54)]
+    path = save_note(tmp_path, lines + [(100, 25, 101, 39)], size=(1000, 70))
+    (first, second) = bboxes(detect_text_regions(path))
+    assert first[1] == 10 and 25 <= first[3] <= 40
+    assert first[3] == second[1] and second[3] == 55
+
+
+def test_touching_lines_are_cut_where_ink_dips(tmp_path):
+    # Three 25 px lines, 40 px apart, joined by 50 px wide strokes (5% of the width),
+    # so every row from the first line to the last has ink.
+    lines = [(10, 10, 499, 34), (10, 50, 499, 74), (10, 90, 499, 114)]
+    joins = [(100, 35, 149, 49), (300, 75, 349, 89)]
+    path = save_note(tmp_path, lines + joins, size=(1000, 130))
+    found = bboxes(detect_text_regions(path))
+    assert len(found) == 3
+    for (left, top, right, bottom), box in zip(lines, found):
+        assert box[0] == left and box[2] == right + 1
+        assert box[1] <= top and bottom < box[3] <= top + 40
+
+
+def test_one_tall_line_is_not_cut(tmp_path):
+    path = save_note(tmp_path, [(10, 10, 499, 69)], size=(1000, 90))
+    assert bboxes(detect_text_regions(path)) == [[10, 10, 500, 70]]
+
+
+def test_line_with_descender_is_not_cut(tmp_path):
+    # A 25 px line with a 20 px wide descender hanging 20 px below it, like "p".
+    path = save_note(tmp_path, [(10, 10, 499, 34), (200, 35, 219, 54)], size=(1000, 70))
+    assert bboxes(detect_text_regions(path)) == [[10, 10, 500, 55]]
+
+
 @pytest.mark.parametrize("kwargs", [{"threshold": 256}, {"threshold": -1}, {"min_height": 0}])
 def test_bad_arguments_raise_value_error(tmp_path, kwargs):
     with pytest.raises(ValueError):

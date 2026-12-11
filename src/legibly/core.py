@@ -84,7 +84,9 @@ def detect_text_regions(image_path, threshold=128, min_height=5):
 
     A pixel darker than ``threshold`` counts as ink. Rows that contain
     ink are grouped into lines, and each line gets the smallest box that
-    holds all of its ink. The input file is not changed.
+    holds all of its ink. When lines are written so close that no empty
+    row separates them, the block is cut where its ink dips well below
+    the lines above and below. The input file is not changed.
 
     Args:
         image_path (str): Path to the image, usually the path returned by
@@ -132,9 +134,10 @@ def detect_text_regions(image_path, threshold=128, min_height=5):
     ink = image.convert("L").point(lambda v: 255 if v < threshold else 0)
     width, height = ink.size
 
-    # Squash each row into one float pixel: > 0 means the row has ink.
+    # Squash each row into one float pixel: value / 255 is the row's ink fraction.
     row_ink = ink.convert("F").resize((1, height), Image.Resampling.BOX)
-    has_ink = [value > 0 for value in row_ink.get_flattened_data()]
+    fractions = [value / 255 for value in row_ink.get_flattened_data()]
+    has_ink = [f > 0 for f in fractions]
 
     regions = []
     top = None
@@ -142,12 +145,72 @@ def detect_text_regions(image_path, threshold=128, min_height=5):
         if inked and top is None:
             top = y
         elif not inked and top is not None:
-            if y - top >= min_height:
-                left, _, right, _ = ink.crop((0, top, width, y)).getbbox()
-                bbox = [left, top, right, y]
+            # Lines written close together touch; cut them where the ink dips.
+            for start, end in _split_at_valleys(fractions[top:y], min_height):
+                start, end = top + start, top + end
+                if end - start < min_height:
+                    continue
+                box = ink.crop((0, start, width, end)).getbbox()
+                if box is None:
+                    continue
+                bbox = [box[0], start, box[2], end]
                 regions.append({"image": image.crop(bbox), "bbox": bbox})
             top = None
     return regions
+
+
+def _split_at_valleys(profile, min_height):
+    """Cut a block of rows where the ink dips well below the lines around it.
+
+    Returns ``(start, end)`` row spans inside ``profile``. A block that does
+    not repeat at a regular line spacing is returned whole.
+    """
+    import numpy as np
+
+    rows = np.asarray(profile, dtype=float)
+    pitch = _line_pitch(rows, min_height)
+    if pitch is None:
+        return [(0, len(rows))]
+
+    size = max(1, pitch // 8)
+    smooth = np.convolve(rows, np.ones(size) / size, mode="same")
+    half = pitch // 2
+    cuts = []
+    for y in range(half, len(rows) - half):
+        if smooth[y] > smooth[y - half:y + half + 1].min():
+            continue
+        if cuts and y - cuts[-1] < half:  # same flat valley
+            continue
+        above = smooth[max(0, y - pitch):y].max()
+        below = smooth[y + 1:y + pitch + 1].max()
+        # Both sides must look like a line, not a descender or a stray mark.
+        lines_around = min(above, below) >= 0.25 * smooth.max()
+        if lines_around and smooth[y] < 0.6 * min(above, below):
+            cuts.append(y)
+    edges = [0] + cuts + [len(rows)]
+    return list(zip(edges, edges[1:]))
+
+
+def _line_pitch(rows, min_height):
+    """Return the distance between repeated lines in a row profile, or None."""
+    import numpy as np
+
+    centered = rows - rows.mean()
+    corr = np.correlate(centered, centered, mode="full")[len(rows) - 1:]
+    if corr[0] <= 0:
+        return None
+    corr = corr / corr[0]
+    # Skip the first hump (a line matching itself), then take the highest peak.
+    start = 1
+    while start < len(corr) - 1 and corr[start + 1] < corr[start]:
+        start += 1
+    end = len(rows) - min_height
+    if end - start < 1:
+        return None
+    lag = start + int(np.argmax(corr[start:end]))
+    if lag < 2 * min_height or corr[lag] < 0.1:
+        return None
+    return lag
 
 
 def format_text(results: list[dict]) -> str:
