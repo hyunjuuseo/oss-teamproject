@@ -1,5 +1,4 @@
 import importlib.util
-import os
 import sys
 from types import SimpleNamespace
 
@@ -10,22 +9,10 @@ from legibly import ocr
 from legibly.core import detect_text_regions
 from legibly.ocr import recognize
 
-
-def has_tesseract_data():
-    if importlib.util.find_spec("tesserocr") is None:
-        return False
-    try:
-        from tesserocr import PyTessBaseAPI
-        data_path = os.environ.get("TESSDATA_PREFIX")
-        kwargs = {"path": data_path} if data_path else {}
-        with PyTessBaseAPI(lang="kor+eng", **kwargs):
-            return True
-    except Exception:
-        return False
-
-
-needs_tesseract = pytest.mark.skipif(
-    not has_tesseract_data(), reason="Tesseract and kor/eng traineddata are required"
+needs_engine = pytest.mark.skipif(
+    importlib.util.find_spec("rapidocr") is None
+    or importlib.util.find_spec("huggingface_hub") is None,
+    reason="legibly[ocr] is required (the first run downloads the model)",
 )
 
 
@@ -51,62 +38,36 @@ def region(bbox=(100, 200, 300, 240), ink=True):
     return {"image": img, "bbox": list(bbox)}
 
 
-class FakeIterator:
-    """Stand in for Tesseract's word-level result iterator."""
-
-    def __init__(self, words):
-        self.words = list(words)
-        self.index = 0
-
-    def GetUTF8Text(self, _level):
-        return self.words[self.index][0]
-
-    def Confidence(self, _level):
-        return self.words[self.index][1]
-
-    def BoundingBox(self, _level):
-        return self.words[self.index][2]
-
-    def Next(self, _level):
-        self.index += 1
-        return self.index < len(self.words)
+def output(words, cols, confs, columns=20, score=0.9):
+    """What RapidOCR returns for one line with ``return_word_box=True``."""
+    info = SimpleNamespace(words=words, word_cols=cols, char_confs=confs, line_txt_len=columns)
+    return SimpleNamespace(word_results=(info,), scores=(score,))
 
 
-class FakeReader:
-    """Stand in for the Tesseract API."""
+class FakeEngine:
+    """Stand in for RapidOCR; returns the same output for every line."""
 
-    def __init__(self, words=(), error=None):
-        self.words = list(words)
+    def __init__(self, result=None, error=None):
+        self.result = result if result is not None else output([], [], [])
         self.error = error
         self.images = []
 
-    def SetImage(self, image):
+    def __call__(self, image, **kwargs):
+        if self.error:
+            raise self.error
         self.images.append(image)
-
-    def Recognize(self):
-        if self.error:
-            raise self.error
-
-    def GetIterator(self):
-        if self.error:
-            raise self.error
-        return FakeIterator(self.words) if self.words else None
+        return self.result
 
 
 @pytest.fixture
-def use_reader(monkeypatch):
-    def install(reader):
-        monkeypatch.setitem(
-            sys.modules,
-            "tesserocr",
-            SimpleNamespace(RIL=SimpleNamespace(WORD=3)),
-        )
-        monkeypatch.setattr(ocr, "_get_tesseract_reader", lambda: reader)
-        return reader
+def use_engine(monkeypatch):
+    def install(engine):
+        monkeypatch.setattr(ocr, "_get_engine", lambda: engine)
+        return engine
     return install
 
 
-@needs_tesseract
+@needs_engine
 def test_real_engine_reads_words_line_by_line(tmp_path):
     regions = detect_text_regions(save_text_note(tmp_path, ["Hello world", "Open source"]))
     words = recognize(regions)
@@ -114,7 +75,7 @@ def test_real_engine_reads_words_line_by_line(tmp_path):
     assert all(word["text"] for word in words)
 
 
-@needs_tesseract
+@needs_engine
 def test_real_engine_word_has_text_confidence_and_bbox(tmp_path):
     regions = detect_text_regions(save_text_note(tmp_path))
     words = recognize(regions)
@@ -125,10 +86,10 @@ def test_real_engine_word_has_text_confidence_and_bbox(tmp_path):
         left, top, right, bottom = word["bbox"]
         r_left, r_top, r_right, r_bottom = regions[word["line"]]["bbox"]
         assert r_left <= left < right <= r_right
-        assert r_top <= top < bottom <= r_bottom
+        assert (top, bottom) == (r_top, r_bottom)
 
 
-@needs_tesseract
+@needs_engine
 def test_real_engine_blank_region_returns_empty_list():
     assert recognize([region(ink=False)]) == []
 
@@ -154,79 +115,83 @@ def test_invalid_regions_raise_value_error(bad):
         recognize(bad)
 
 
-def test_word_bbox_is_moved_to_original_image(use_reader):
-    reader = use_reader(FakeReader([("Hi", 91.5, (20, 12, 50, 32))]))
+def test_words_get_text_bbox_and_lowest_char_confidence(use_engine):
+    # 200 px wide region read as 20 columns: one column is 10 px.
+    engine = use_engine(FakeEngine(output(
+        [["안", "녕"], ["hi"]], [[2, 4], [10]], [[0.9, 0.5], [0.8]],
+    )))
     assert recognize([region()]) == [
-        {"text": "Hi", "bbox": [120, 212, 150, 232], "confidence": 0.915, "line": 0}
+        {"text": "안녕", "bbox": [120, 200, 150, 240], "confidence": 0.5, "line": 0},
+        {"text": "hi", "bbox": [200, 200, 210, 240], "confidence": 0.8, "line": 0},
     ]
-    assert len(reader.images) == 1
+    assert len(engine.images) == 1
 
 
-def test_words_are_sorted_left_to_right(use_reader):
-    use_reader(FakeReader([
-        ("b", 90, (80, 12, 100, 32)),
-        ("a", 90, (20, 12, 40, 32)),
-    ]))
-    assert [word["text"] for word in recognize([region()])] == ["a", "b"]
+def test_line_score_is_used_without_char_confidences(use_engine):
+    use_engine(FakeEngine(output([["a", "b"]], [[0, 1]], None, score=0.42)))
+    assert recognize([region()])[0]["confidence"] == 0.42
 
 
-def test_bbox_is_kept_inside_region(use_reader):
-    use_reader(FakeReader([("wide", 70, (0, 0, 220, 60))]))
+def test_bbox_is_kept_inside_region(use_engine):
+    use_engine(FakeEngine(output([["w"]], [[0, 25]], [[0.9]])))
     assert recognize([region()])[0]["bbox"] == [100, 200, 300, 240]
 
 
-def test_empty_text_is_skipped(use_reader):
-    use_reader(FakeReader([("  ", 90, (20, 12, 40, 32))]))
+def test_empty_result_is_skipped(use_engine):
+    use_engine(FakeEngine(SimpleNamespace(word_results=(), scores=())))
     assert recognize([region()]) == []
 
 
-def test_blank_region_is_not_sent_to_engine(use_reader):
-    reader = use_reader(FakeReader())
+def test_blank_word_is_skipped(use_engine):
+    use_engine(FakeEngine(output([[" "]], [[3]], [[0.9]])))
+    assert recognize([region()]) == []
+
+
+def test_blank_region_is_not_sent_to_engine(use_engine):
+    engine = use_engine(FakeEngine())
     assert recognize([region(ink=False)]) == []
-    assert reader.images == []
+    assert engine.images == []
 
 
-def test_region_image_is_not_changed(use_reader):
-    use_reader(FakeReader())
+def test_line_index_counts_skipped_blank_regions(use_engine):
+    use_engine(FakeEngine(output([["x"]], [[1]], [[0.9]])))
+    words = recognize([region(ink=False), region()])
+    assert [word["line"] for word in words] == [1]
+
+
+def test_region_image_is_not_changed(use_engine):
+    use_engine(FakeEngine())
     reg = {"image": Image.new("RGB", (50, 20), "blue"), "bbox": [0, 0, 50, 20]}
     before = reg["image"].tobytes()
     recognize([reg])
     assert reg["image"].mode == "RGB" and reg["image"].tobytes() == before
 
 
-def test_engine_error_becomes_runtime_error(use_reader):
-    use_reader(FakeReader(error=ValueError("model crashed")))
+def test_engine_error_becomes_runtime_error(use_engine):
+    use_engine(FakeEngine(error=ValueError("model crashed")))
     with pytest.raises(RuntimeError):
         recognize([region()])
 
 
-def test_missing_tesserocr_becomes_runtime_error(monkeypatch):
-    monkeypatch.setattr(ocr, "_tesseract_reader", None)
-    monkeypatch.setitem(sys.modules, "tesserocr", None)
+def test_missing_rapidocr_becomes_runtime_error(monkeypatch):
+    monkeypatch.setattr(ocr, "_engine", None)
+    monkeypatch.setitem(sys.modules, "rapidocr", None)
     with pytest.raises(RuntimeError, match="install legibly\\[ocr\\]"):
         recognize([region()])
 
 
-def test_reader_is_created_once(monkeypatch):
-    reader = FakeReader()
-    monkeypatch.setattr(ocr, "_tesseract_reader", reader)
-    assert ocr._get_tesseract_reader() is reader
+def test_failed_model_download_becomes_runtime_error(monkeypatch):
+    def fail(*args, **kwargs):
+        raise OSError("offline")
+
+    monkeypatch.setattr(ocr, "_engine", None)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", SimpleNamespace(hf_hub_download=fail))
+    monkeypatch.setitem(sys.modules, "rapidocr", SimpleNamespace(RapidOCR=object))
+    with pytest.raises(RuntimeError, match="internet"):
+        recognize([region()])
 
 
-def test_reader_omits_missing_tessdata_path(monkeypatch):
-    calls = []
-
-    class Reader:
-        def __init__(self, **kwargs):
-            calls.append(kwargs)
-
-    monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
-    monkeypatch.setattr(ocr, "_tesseract_reader", None)
-    monkeypatch.setitem(
-        sys.modules,
-        "tesserocr",
-        SimpleNamespace(PSM=SimpleNamespace(SINGLE_LINE=7), PyTessBaseAPI=Reader),
-    )
-
-    assert isinstance(ocr._get_tesseract_reader(), Reader)
-    assert calls == [{"lang": "kor+eng", "psm": 7}]
+def test_engine_is_created_once(monkeypatch):
+    engine = FakeEngine()
+    monkeypatch.setattr(ocr, "_engine", engine)
+    assert ocr._get_engine() is engine

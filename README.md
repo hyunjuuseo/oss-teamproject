@@ -52,7 +52,7 @@ OCR 인식 기능은 기본 설치에 포함되지 않습니다. 필요할 때�
 pip install "legibly[ocr]"
 ```
 
-OCR extra는 Python 3.10 이상이 필요합니다. `recognize()`를 사용하려면 Tesseract의 `eng`와 `kor` 학습 데이터도 준비하고 `TESSDATA_PREFIX`를 해당 파일이 있는 폴더로 설정해야 합니다.
+`recognize()`는 [RapidOCR](https://github.com/RapidAI/RapidOCR)와 한글 손글씨 인식 모델 [korean-handwriting-rec](https://huggingface.co/Rebeccaaaaaaaa/korean-handwriting-rec)(Apache-2.0, PP-OCRv5를 AI Hub 손글씨 데이터로 추가 학습한 모델)을 사용합니다. CPU에서 동작하며, 첫 실행 때 모델(약 15MB)을 Hugging Face에서 내려받으므로 인터넷 연결이 필요합니다. 이미지는 외부 서버로 전송되지 않습니다. 모델의 학습 데이터(AI Hub)는 별도의 이용 조건이 있으니 상업적으로 사용하기 전에 확인하세요.
 
 #설치 확인하기
 
