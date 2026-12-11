@@ -63,3 +63,22 @@ def test_restore_uses_recropped_regions(tmp_path, monkeypatch):
     assert (output / "processed.png").is_file()
     assert (output / "result.txt").is_file()
     assert (output / "result.json").is_file()
+def test_prepare_pages_applies_sharpen(tmp_path, monkeypatch):
+    from legibly import core
+
+    image = tmp_path / "note.png"
+    Image.new("RGB", (100, 60), "white").save(image)
+
+    calls = []
+
+    def fake_sharpen(page):
+        calls.append(page)
+        return page.copy()
+
+    monkeypatch.setattr(core, "sharpen", fake_sharpen)
+
+    processed, ocr_page = core._prepare_pages(str(image))
+
+    assert len(calls) == 1
+    assert processed.shape == ocr_page.shape
+    assert ocr_page.shape == (60, 100)
