@@ -26,3 +26,6 @@ test = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.scripts]
+legibly = "legibly.cli:main"
