@@ -147,6 +147,15 @@ def test_blank_word_is_skipped(use_engine):
     assert recognize([region()]) == []
 
 
+def test_words_of_only_line_marks_are_dropped(use_engine):
+    use_engine(FakeEngine(output(
+        [["="], ["-", "-"], ["~", "_"], ['"'], ["a", "-", "b"], ["."]],
+        [[1], [3, 4], [6, 7], [9], [11, 12, 13], [15]],
+        [[0.9], [0.9, 0.9], [0.9, 0.9], [0.7], [0.9, 0.9, 0.9], [0.8]],
+    )))
+    assert [word["text"] for word in recognize([region()])] == ['"', "a-b", "."]
+
+
 def test_blank_region_is_not_sent_to_engine(use_engine):
     engine = use_engine(FakeEngine())
     assert recognize([region(ink=False)]) == []

@@ -11,6 +11,9 @@ _MODEL_REVISION = "5daa70e3889a5bc4a6294ca47c584d387d00b654"
 _MODEL_FILE = "inference.onnx"
 _DICT_FILE = "model/ppocrv5_korean_dict.txt"
 
+# A word made only of these is a ruled line or stray stroke, not text.
+_LINE_MARKS = set("-=~_‐‑‒–—―")
+
 _engine = None
 _engine_lock = Lock()
 
@@ -56,6 +59,8 @@ def _words_in_line(output, width):
     the characters into words where the columns have a gap, and gives each
     character's column and confidence. A word's confidence is its least
     confident character's, so one misread character marks the whole word.
+    Words made only of dashes, equals signs or tildes are dropped: they are
+    what the model reads from a notebook's ruled lines.
     """
     info = output.word_results[0] if output.word_results else None
     if info is None or not info.words or not info.line_txt_len:
@@ -65,7 +70,7 @@ def _words_in_line(output, width):
     words = []
     for chars, cols, char_confs in zip(info.words, info.word_cols, confs):
         text = "".join(chars).strip()
-        if not text:
+        if not text or set(text) <= _LINE_MARKS:
             continue
         left = int(cols[0] * column)
         right = int(np.ceil((cols[-1] + 1) * column))
