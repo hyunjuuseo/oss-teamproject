@@ -1,10 +1,11 @@
 """Core functions of legibly. (examples for documentation)"""
 
+import cv2
 import statistics
-
+from .regions import deskew_like
 from .ocr import recognize
-
-
+from .filters import load_image, to_grayscale, remove_noise
+from .correct import enhance_contrast, deskew
 def resize(path, width):
     """Resize an image to the given width, keeping its aspect ratio.
 
@@ -58,7 +59,15 @@ def grayscale(path, out):
         'clock_gray.png'
     """
     raise NotImplementedError
+def _prepare_pages(image_path):
+    gray = to_grayscale(load_image(image_path))
+    reference = remove_noise(gray)
+    reference = enhance_contrast(reference)
 
+    processed = deskew(reference)
+    ocr_page = deskew_like(gray, reference)
+
+    return processed, ocr_page
 def preprocess_image(image_path: str, output_path: str) -> str:
     """
     Preprocess a handwritten note image to improve readability and OCR accuracy.
@@ -78,9 +87,16 @@ def preprocess_image(image_path: str, output_path: str) -> str:
         Preprocessing may include grayscale conversion,
         noise reduction, contrast enhancement, and deskewing.
     """
-    raise NotImplementedError
+    from pathlib import Path
 
+    if Path(image_path).resolve() == Path(output_path).resolve():
+        raise ValueError("The original image must not be overwritten.")
 
+    image, _ = _prepare_pages(image_path)
+    if not cv2.imwrite(output_path, image):
+        raise OSError(f"Cannot save image: {output_path}")
+
+    return str(output_path)
 def detect_text_regions(image_path, threshold=128, min_height=5):
     """Find the handwritten text lines in a note image, top to bottom.
 
