@@ -54,6 +54,8 @@ pip install "legibly[ocr]"
 
 `recognize()`는 [RapidOCR](https://github.com/RapidAI/RapidOCR)와 한글 손글씨 인식 모델 [korean-handwriting-rec](https://huggingface.co/Rebeccaaaaaaaa/korean-handwriting-rec)(Apache-2.0, PP-OCRv5를 AI Hub 손글씨 데이터로 추가 학습한 모델)을 사용합니다. CPU에서 동작하며, 첫 실행 때 모델(약 15MB)을 Hugging Face에서 내려받으므로 인터넷 연결이 필요합니다. 이미지는 외부 서버로 전송되지 않습니다. 모델의 학습 데이터(AI Hub)는 별도의 이용 조건이 있으니 상업적으로 사용하기 전에 확인하세요.
 
+이 모델은 과학기술정보통신부의 재원으로 한국지능정보사회진흥원(NIA)의 지원을 받아 구축된 [AI Hub](https://www.aihub.or.kr) 데이터로 학습되었습니다. ([AI Hub 이용정책](https://www.aihub.or.kr/intrcn/guid/usagepolicy.do?currMenu=151&topMenu=105))
+
 #설치 확인하기
 
 ```bash
