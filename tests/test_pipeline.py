@@ -32,3 +32,34 @@ def test_prevent_original_overwrite(tmp_path):
 
     with pytest.raises(ValueError, match="must not be overwritten"):
         restore(str(image), output_dir=str(tmp_path))
+def test_restore_uses_recropped_regions(tmp_path, monkeypatch):
+    from legibly import pipeline
+
+    image = tmp_path / "note.png"
+    Image.new("RGB", (100, 60), "white").save(image)
+
+    recropped = [
+        {
+            "image": Image.new("L", (50, 10)),
+            "bbox": [10, 10, 60, 20],
+        }
+    ]
+
+    def fake_recrop(regions, page):
+        assert page.shape == (60, 100)
+        return recropped
+
+    def fake_recognize(regions):
+        assert regions is recropped
+        return []
+
+    monkeypatch.setattr(pipeline, "recrop_regions", fake_recrop)
+    monkeypatch.setattr(pipeline, "recognize", fake_recognize)
+
+    output = tmp_path / "output"
+    result = restore(str(image), output_dir=str(output))
+
+    assert result["results"] == []
+    assert (output / "processed.png").is_file()
+    assert (output / "result.txt").is_file()
+    assert (output / "result.json").is_file()

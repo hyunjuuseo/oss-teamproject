@@ -1,13 +1,15 @@
 import json
 from pathlib import Path
 
+import cv2
+
 from .core import (
-    preprocess_image,
+    _prepare_pages,
     detect_text_regions,
     recognize,
 )
+from .regions import recrop_regions
 from .text import clean_text, mark_uncertain
-
 
 def restore(
     image_path: str,
@@ -56,14 +58,17 @@ def restore(
         raise ValueError("The original image must not be overwritten.")
 
     output.mkdir(parents=True, exist_ok=True)
-
     # 1. Image preprocessing
-    processed = preprocess_image(
-        str(source), str(processed_path)
-    )
+    processed_image, ocr_page = _prepare_pages(str(source))
 
-    # 2. Text region detection
+    if not cv2.imwrite(str(processed_path), processed_image):
+        raise OSError(f"Cannot save image: {processed_path}")
+
+    processed = str(processed_path)
+
+    # 2. Text region detection and recropping
     regions = detect_text_regions(processed)
+    regions = recrop_regions(regions, ocr_page)
 
     # 3. OCR recognition
     results = recognize(regions)
