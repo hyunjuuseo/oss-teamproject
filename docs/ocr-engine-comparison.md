@@ -29,7 +29,9 @@ EasyOCR와 Tesseract를 같은 한글·영어 필기체 이미지 6장에 실행
 | en-01 | `Today I studied operating systems at the library.` | `Today Studied orerating Systews at the Iibrary:` | 8/49 (16.3%) | `Today \| Studied operating systems at the libvary.` | 3/49 (6.1%) |
 | en-02 | `Save the file and check the error again.` | `Save the file and check the error again.` | 0/40 (0.0%) | `Save the file and check the evvor again.` | 2/40 (5.0%) |
 | en-03 | `Keep short notes with the date.` | `kee? Short hotes with the date` | 5/31 (16.1%) | `Keep Short notes with the date.` | 1/31 (3.2%) |
+
 ### Summary by language
+
 | Language | EasyOCR (`ko+en`) | Tesseract (`kor+eng`) |
 |---|---:|---:|
 | Korean (3 samples) | 9/63 (14.3%) | 2/63 (3.2%) |
