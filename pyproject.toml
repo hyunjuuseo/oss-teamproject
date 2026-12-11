@@ -16,7 +16,9 @@ dependencies = [
 
 [project.optional-dependencies]
 ocr = [
-    "tesserocr>=2.13"
+    "rapidocr>=3,<4",
+    "onnxruntime",
+    "huggingface_hub"
 ]
 test = [
     "pytest"
