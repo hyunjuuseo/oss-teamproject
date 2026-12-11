@@ -4,7 +4,7 @@ import cv2
 import statistics
 from .regions import deskew_like
 from .ocr import recognize
-from .filters import load_image, to_grayscale, remove_noise
+from .filters import load_image, to_grayscale, remove_noise, sharpen
 from .correct import enhance_contrast, deskew
 def resize(path, width):
     """Resize an image to the given width, keeping its aspect ratio.
@@ -66,6 +66,7 @@ def _prepare_pages(image_path):
 
     processed = deskew(reference)
     ocr_page = deskew_like(gray, reference)
+    ocr_page = sharpen(ocr_page)
 
     return processed, ocr_page
 def preprocess_image(image_path: str, output_path: str) -> str:
