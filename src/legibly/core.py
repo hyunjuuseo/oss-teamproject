@@ -86,7 +86,9 @@ def detect_text_regions(image_path, threshold=128, min_height=5):
     ink are grouped into lines, and each line gets the smallest box that
     holds all of its ink. When lines are written so close that no empty
     row separates them, the block is cut where its ink dips well below
-    the lines above and below. The input file is not changed.
+    the lines above and below. When three or more lines are found, lines
+    less than 0.4 times as tall as the median line, such as the ruled
+    lines of a notebook, are dropped. The input file is not changed.
 
     Args:
         image_path (str): Path to the image, usually the path returned by
@@ -156,7 +158,15 @@ def detect_text_regions(image_path, threshold=128, min_height=5):
                 bbox = [box[0], start, box[2], end]
                 regions.append({"image": image.crop(bbox), "bbox": bbox})
             top = None
-    return regions
+
+    # Ruled lines of a notebook come out as lines far thinner than the
+    # handwriting; OCR reads them as "= - =" or made-up letters. Two lines
+    # have no meaningful median, so the rule needs at least three.
+    if len(regions) < 3:
+        return regions
+    heights = sorted(bottom - top for _, top, _, bottom in (r["bbox"] for r in regions))
+    median = heights[len(heights) // 2]
+    return [r for r in regions if r["bbox"][3] - r["bbox"][1] >= 0.4 * median]
 
 
 def _split_at_valleys(profile, min_height):

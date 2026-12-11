@@ -45,6 +45,22 @@ def test_specks_shorter_than_min_height_are_dropped(tmp_path):
     assert len(detect_text_regions(path, min_height=1)) == 2
 
 
+def test_ruled_lines_much_thinner_than_text_are_dropped(tmp_path):
+    text = [(10, 10, 189, 29), (10, 50, 189, 69), (10, 90, 189, 109)]  # 20 px tall
+    rules = [(0, 38, 199, 43), (0, 78, 199, 83)]  # 6 px tall, under 0.4 * 20
+    path = save_note(tmp_path, text + rules, size=(200, 120))
+    assert bboxes(detect_text_regions(path)) == [
+        [10, 10, 190, 30], [10, 50, 190, 70], [10, 90, 190, 110],
+    ]
+
+
+def test_short_line_half_as_tall_is_kept(tmp_path):
+    # A line of small digits, like a date, is about half as tall as the others.
+    rects = [(10, 10, 189, 29), (10, 45, 99, 54), (10, 70, 189, 89)]
+    path = save_note(tmp_path, rects, size=(200, 100))
+    assert len(detect_text_regions(path)) == 3
+
+
 def test_rgb_image_is_accepted_and_file_not_changed(tmp_path):
     path = save_note(tmp_path, [(10, 10, 59, 19)], mode="RGB", fill=(0, 0, 255))
     before = open(path, "rb").read()
