@@ -5,9 +5,8 @@ from .core import (
     preprocess_image,
     detect_text_regions,
     recognize,
-    format_text,
-    clean_text,
 )
+from .text import clean_text, mark_uncertain
 
 
 def restore(
@@ -68,19 +67,11 @@ def restore(
 
     # 3. OCR recognition
     results = recognize(regions)
+    # 4. Clean recognized text
+    lines = clean_text(results)
 
-    # 4. Identify uncertain results
-    # TODO(#32): replace with mark_uncertain()
-    uncertain = [
-        item for item in results
-        if item["confidence"] < threshold
-    ]
-
-    # 5. Text formatting
-    # TODO(#47): align with the agreed pipeline data formats.
-    formatted = format_text(results)
-    text = clean_text(formatted)
-
+    # 5. Mark uncertain words
+    text, uncertain = mark_uncertain(lines, threshold)
     # 6. Save TXT
     txt_path.write_text(text, encoding="utf-8")
 
