@@ -54,6 +54,19 @@ def test_ruled_lines_much_thinner_than_text_are_dropped(tmp_path):
     ]
 
 
+@pytest.mark.parametrize("count", [2, 3])
+def test_ruled_lines_are_dropped_when_as_many_as_text_lines(tmp_path, count):
+    # One ruled line under each text line, so the line count is even and half
+    # the lines are rules. The mean of the two middle heights would be 13 px,
+    # and 0.4 * 13 is under 6, so the rules would be kept.
+    text = [(10, 10 + 40 * i, 189, 29 + 40 * i) for i in range(count)]  # 20 px tall
+    rules = [(0, 38 + 40 * i, 199, 43 + 40 * i) for i in range(count)]  # 6 px tall
+    path = save_note(tmp_path, text + rules, size=(200, 40 * count + 10))
+    assert bboxes(detect_text_regions(path)) == [
+        [10, top, 190, bottom + 1] for _, top, _, bottom in text
+    ]
+
+
 def test_short_line_half_as_tall_is_kept(tmp_path):
     # A line of small digits, like a date, is about half as tall as the others.
     rects = [(10, 10, 189, 29), (10, 45, 99, 54), (10, 70, 189, 89)]

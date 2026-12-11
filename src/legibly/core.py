@@ -1,5 +1,7 @@
 """Core functions of legibly. (examples for documentation)"""
 
+import statistics
+
 from .ocr import recognize
 
 
@@ -87,8 +89,9 @@ def detect_text_regions(image_path, threshold=128, min_height=5):
     holds all of its ink. When lines are written so close that no empty
     row separates them, the block is cut where its ink dips well below
     the lines above and below. When three or more lines are found, lines
-    less than 0.4 times as tall as the median line, such as the ruled
-    lines of a notebook, are dropped. The input file is not changed.
+    less than 0.4 times as tall as the median line (the taller middle
+    line when the count is even), such as the ruled lines of a notebook,
+    are dropped. The input file is not changed.
 
     Args:
         image_path (str): Path to the image, usually the path returned by
@@ -164,8 +167,11 @@ def detect_text_regions(image_path, threshold=128, min_height=5):
     # have no meaningful median, so the rule needs at least three.
     if len(regions) < 3:
         return regions
-    heights = sorted(bottom - top for _, top, _, bottom in (r["bbox"] for r in regions))
-    median = heights[len(heights) // 2]
+    # A notebook often has one ruled line per text line, so with an even count
+    # the two middle heights are a rule and a text line. Their mean would let
+    # the rules through; the higher one is a text line's height.
+    heights = [bottom - top for _, top, _, bottom in (r["bbox"] for r in regions)]
+    median = statistics.median_high(heights)
     return [r for r in regions if r["bbox"][3] - r["bbox"][1] >= 0.4 * median]
 
 
