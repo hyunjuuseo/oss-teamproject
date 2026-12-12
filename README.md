@@ -11,7 +11,7 @@ legibly는 손글씨 이미지에서 텍스트를 추출하고 읽기 쉽게 정
 - 손글씨 인식: 한글, 영어, 숫자로 작성된 손글씨를 텍스트로 변환합니다.
 - 텍스트 정리: 줄바꿈, 문단, 공백 등을 정돈하여 가독성을 높입니다.
 - 불확실 영역 표시: 인식 정확도가 낮은 부분을 별도로 표시합니다.
-- 결과 저장: 정리된 텍스트는 TXT 파일로, 불확실한 영역은 JSON 파일로 저장합니다.
+- 결과 저장: 정리된 텍스트는 TXT 파일로, OCR 결과, 신뢰도 및 불확실한 영역 정보는 JSON 파일로 저장합니다.
 
 대상 사용자
 수업 필기나 개인 메모 등을 디지털 문서로 정리하고 싶은 대학생 및 일반 사용자입니다.
@@ -20,7 +20,7 @@ legibly는 손글씨 이미지에서 텍스트를 추출하고 읽기 쉽게 정
 손글씨를 일일이 다시 타이핑해야 하는 번거로움을 줄이고, 필기 내용을 보다 쉽고 효율적으로 관리할 수 있도록 하는 것입니다.
 
 ## 2. Installation
-**요구 사항:** Python 3.9 이상이 필요합니다. 실행에 필요한 Pillow(>= 9.0)는 함께 자동으로 설치됩니다.
+**요구 사항:** Python 3.9 이상이 필요합니다. 기본 의존성인 Pillow(>= 9.0), NumPy, OpenCV는 함께 자동으로 설치됩니다.
 
 #TestPyPI에서 설치하기 (현재)
 
@@ -64,37 +64,25 @@ python -c "import legibly; print('Legibly가 정상적으로 설치되었습니�
 
 ## 3. Quick start
 
-### 설치 확인 (현재 실행 가능)
-
-2장의 설치 방법에 따라 패키지를 설치한 후 다음 명령어로 확인할 수 있습니다.
-
-```bash
-python -c "import legibly; help(legibly)"
-```
-
 ### 개발 버전 설치
-
-저장소의 소스 코드로 직접 설치하려면 다음 명령어를 사용합니다.
 
 ```bash
 git clone https://github.com/hyunjuuseo/oss-teamproject.git
 cd oss-teamproject
-python -m pip install -e .
+python -m pip install -e ".[ocr]"
 ```
 
-### CLI 사용법 (구현 후 동작)
-
-CLI 및 통합 함수가 병합되고 전체 기능이 구현되면 다음 명령어로 필기 이미지를 복원할 수 있습니다.
+### CLI 사용법
 
 ```bash
 legibly lecture.png --output results --threshold 0.6
 ```
 
-- lecture.png: 사용자가 준비한 손글씨 이미지
-- --output: 결과물을 저장할 폴더 (기본값: output)
+- lecture.png: 입력 손글씨 이미지(JPG, JPEG, PNG)
+- --output: 결과 저장 폴더 (기본값: output)
 - --threshold: OCR 신뢰도 임계값 (기본값: 0.6)
 
-### Python 사용법 (구현 후 동작)
+### Python 사용법
 
 ```python
 from legibly.pipeline import restore
@@ -108,9 +96,24 @@ result = restore(
 print(result["text"])
 ```
 
-### 출력 결과 (구현 후 생성 예정)
+### 실행 예시
 
-results 폴더에 다음 파일이 생성될 예정입니다.
+![한국어 테스트 이미지](docs/ocr-samples/ko-01.png)
+
+```bash
+legibly docs/ocr-samples/ko-01.png --output results
+```
+
+실제 테스트에서 확인한 인식 결과:
+
+```text
+오늘은도서관에서운영체제를공부했다
+```
+
+위 이미지는 손글씨 글꼴로 제작한 테스트 이미지입니다.
+이미지 품질에 따라 인식 오류나 띄어쓰기 누락이 발생할 수 있습니다.
+
+### 출력 결과
 
 | 파일명 | 설명 |
 | --- | --- |
@@ -118,55 +121,63 @@ results 폴더에 다음 파일이 생성될 예정입니다.
 | result.txt | 정리된 텍스트 |
 | result.json | OCR 결과, 신뢰도 및 불확실한 영역 정보 |
 
-신뢰도가 임계값보다 낮은 단어는 `[?단어?]` 형식으로 표시할 예정입니다.
+신뢰도가 임계값보다 낮은 단어는 `[?단어?]` 형식으로 표시합니다.
 이는 사용자가 직접 확인하거나 수정해야 하는 단어를 의미합니다.
-
-실제 샘플 이미지와 TXT 출력 예시는 전체 기능 구현 및 통합 테스트 완료 후 추가할 예정입니다.
-
-### 공개 함수
-
-현재 패키지에서 공개하는 함수는 다음과 같습니다.
-
-| 함수 | 설명 | 상태 |
-| --- | --- | --- |
-| resize() | 이미지의 비율을 유지하며 크기를 조정 | 구현 예시 |
-| crop() | 지정된 사각형 영역으로 이미지를 자름 | 구현 예시 |
-| grayscale() | 원본을 유지하며 회색조 이미지 저장 | 구현 예시 |
 
 ### 주요 복원 함수
 
-| 함수 | 설명 | 현재 브랜치 상태 |
+| 모듈 | 함수 | 설명 |
 | --- | --- | --- |
-| preprocess_image() | 이미지 가독성 및 OCR 정확도 개선 | 구현 예정 |
-| detect_text_regions() | 이미지에서 글자 영역을 줄 단위로 탐지 | 구현 완료 |
-| recognize() | 글자 영역에서 손글씨 텍스트 인식 | 구현 예정 |
-| format_text() | 인식된 텍스트의 형식 정리 | 구현 예정 |
-| clean_text() | 불필요한 공백 및 줄바꿈 정리 | 구현 예정 |
+| filters | load_image() | 이미지 불러오기 |
+| filters | to_grayscale() | 회색조 변환 |
+| filters | remove_noise() | 이미지 잡음 제거 |
+| filters | sharpen() | 이미지 선명화 |
+| correct | enhance_contrast() | 이미지 대비 향상 |
+| correct | deskew() | 이미지 기울기 보정 |
+| core | preprocess_image() | 이미지 전처리 및 저장 |
+| core | detect_text_regions() | 줄 단위 글자 영역 탐지 |
+| regions | deskew_like() | OCR용 이미지 기울기 보정 |
+| regions | recrop_regions() | OCR용 글자 영역 재추출 |
+| ocr | recognize() | 손글씨 텍스트 인식 |
+| text | clean_text() | 인식된 텍스트 정리 |
+| text | mark_uncertain() | 낮은 신뢰도의 결과 표시 |
+| pipeline | restore() | 전체 복원 과정 실행 |
 
-최종 공개 함수 목록은 팀원들의 기능 병합 이후 갱신할 예정입니다.
-
-### 도움말 확인 (CLI 구현 후 동작)
+### 도움말 확인
 
 ```bash
 legibly --help
 ```
 
-현재 핵심 기능을 개발 중이며, 실제 이미지 복원 예제는 전체 함수 구현 및 통합 테스트 완료 후 검증할 예정입니다.
-
 ## 4. Dependencies
-Legibly는 손글씨 이미지의 가독성 개선 및 텍스트 추출을 위한 Python 프로젝트입니다.
-현재 핵심 기능을 개발 중이며, 이미지 처리 및 문자 인식에 필요한 라이브러리는 구현 과정에서 확정할 예정입니다.
-TODO: 실제 구현에 사용된 라이브러리의 이름, 버전, 용도 및 라이선스를 정리하고 pyproject.toml의 의존성 목록과 일치시키기.
+
+| 라이브러리 | 버전 요구 사항 | 용도 | 라이선스 |
+| --- | --- | --- | --- |
+| Pillow | >=9.0 | 이미지 처리 | HPND |
+| NumPy | 별도 지정 없음 | 이미지 배열 연산 | BSD-3-Clause |
+| OpenCV | 별도 지정 없음 | 이미지 전처리 및 보정 | Apache-2.0 |
+| RapidOCR | >=3,<4 | 문자 인식 | Apache-2.0 |
+| ONNX Runtime | 별도 지정 없음 | OCR 모델 실행 | MIT |
+| Hugging Face Hub | 별도 지정 없음 | OCR 모델 다운로드 | Apache-2.0 |
+| pytest | 별도 지정 없음 | 테스트 실행 | MIT |
+
+OCR 관련 라이브러리는 ocr extra를 통해 설치합니다.
+테스트 도구는 test extra를 통해 설치합니다.
 
 ## 5. Tests
-테스트는 [pytest](https://docs.pytest.org/)로 실행합니다. 저장소를 clone 한 뒤, 저장소 최상위 폴더에서 아래 두 명령을 실행하세요.
+
+저장소 최상위 폴더에서 다음 명령어를 실행합니다.
 
 ```bash
-pip install -e . pytest
-pytest
+python -m pip install -e ".[ocr,test]"
+python -m pytest tests/ -v
 ```
 
+테스트는 개별 함수, 전체 복원 파이프라인 및 CLI의 동작을 검증합니다.
+
 테스트 파일은 `tests/` 폴더에 모듈마다 하나씩 만들고, 이름은 모듈 이름을 따릅니다. (예: `src/legibly/text.py` → `tests/test_text.py`)
+
+최종 통합 테스트 결과: 119개 테스트 모두 통과.
 
 ## 6. Documentation
 Legibly의 프로젝트 설명과 함수별 API 문서는 MkDocs를 통해 제공됩니다.
