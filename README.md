@@ -122,6 +122,7 @@ legibly docs/ocr-samples/ko-01.png --output results
 | result.json | OCR 결과, 신뢰도 및 불확실한 영역 정보 |
 
 신뢰도가 임계값보다 낮은 단어는 `[?단어?]` 형식으로 표시합니다.
+이는 사용자가 직접 확인하거나 수정해야 하는 단어를 의미합니다.
 
 ### 주요 복원 함수
 
@@ -173,6 +174,8 @@ python -m pytest tests/ -v
 ```
 
 테스트는 개별 함수, 전체 복원 파이프라인 및 CLI의 동작을 검증합니다.
+
+테스트 파일은 `tests/` 폴더에 모듈마다 하나씩 만들고, 이름은 모듈 이름을 따릅니다. (예: `src/legibly/text.py` → `tests/test_text.py`)
 
 최종 통합 테스트 결과: 119개 테스트 모두 통과.
 
