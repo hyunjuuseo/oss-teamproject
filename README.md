@@ -24,10 +24,10 @@ legibly는 손글씨 이미지에서 텍스트를 추출하고 읽기 쉽게 정
 
 #TestPyPI에서 설치하기 (현재)
 
-Legibly는 현재 테스트를 위해 **TestPyPI**에 배포되어 있습니다. 아래 명령어로 설치할 수 있습니다.
+TestPyPI에 v0.2.0 배포가 완료되면 아래 명령어로 설치할 수 있습니다.
 
 ```bash
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ legibly==0.1.0
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ legibly==0.2.0
 ```
 
 > `--extra-index-url https://pypi.org/simple/` 옵션은 Pillow 같은 의존성 패키지를 실제 PyPI에서 받아오도록 합니다. TestPyPI에는 이런 패키지가 없을 수 있기 때문입니다.
@@ -98,7 +98,7 @@ print(result["text"])
 
 ### 실행 예시
 
-![한국어 테스트 이미지](docs/ocr-samples/ko-01.png)
+![한국어 테스트 이미지](https://raw.githubusercontent.com/hyunjuuseo/oss-teamproject/main/docs/ocr-samples/ko-01.png)
 
 ```bash
 legibly docs/ocr-samples/ko-01.png --output results
@@ -185,8 +185,8 @@ Legibly의 프로젝트 설명과 함수별 API 문서는 MkDocs를 통해 제�
 - **GitHub Repository:** [https://github.com/hyunjuuseo/oss-teamproject](https://github.com/hyunjuuseo/oss-teamproject)
 - **Documentation:** [https://hyunjuuseo.github.io/oss-teamproject/](https://hyunjuuseo.github.io/oss-teamproject/)
 - **API Reference:** [https://hyunjuuseo.github.io/oss-teamproject/api/](https://hyunjuuseo.github.io/oss-teamproject/api/)
-- **Project Proposal:** [docs/proposal.md](docs/proposal.md)
-- **Team Rules:** [docs/team-rules.md](docs/team-rules.md)
+- **Project Proposal:** [docs/proposal.md](https://github.com/hyunjuuseo/oss-teamproject/blob/main/docs/proposal.md)
+- **Team Rules:** [docs/team-rules.md](https://github.com/hyunjuuseo/oss-teamproject/blob/main/docs/team-rules.md)
 
 각 함수의 매개변수, 반환값, 예외 상황 및 사용 예시는 API 문서에서 확인할 수 있습니다.
 
@@ -194,7 +194,8 @@ Legibly의 프로젝트 설명과 함수별 API 문서는 MkDocs를 통해 제�
 
 
 ## 7. Release
-TODO
+- 배포 버전: v0.2.0
+- TestPyPI: [Legibly](https://test.pypi.org/project/legibly/)
 
 ## 8. Team
 팀원
@@ -220,4 +221,4 @@ Legibly 프로젝트는 **MIT License**를 따릅니다.
 
 MIT License는 저작권 및 라이선스 고지 유지 등의 조건을 준수하는 범위에서 소프트웨어의 사용, 수정 및 재배포를 허용합니다.
 
-라이선스 전문은 [LICENSE](LICENSE)를 참고하세요.
+라이선스 전문은 [LICENSE](https://github.com/hyunjuuseo/oss-teamproject/blob/main/LICENSE)를 참고하세요.
