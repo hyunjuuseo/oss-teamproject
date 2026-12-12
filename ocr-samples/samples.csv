@@ -1,0 +1,7 @@
+filename,ground_truth,language,variation
+ko-01.png,오늘은 도서관에서 운영체제를 공부했다.,ko,plain
+ko-02.png,파일을 저장하고 오류를 다시 확인했다.,ko,tilted
+ko-03.png,작은 메모도 날짜와 함께 기록해 둔다.,ko,soft
+en-01.png,Today I studied operating systems at the library.,en,plain
+en-02.png,Save the file and check the error again.,en,tilted
+en-03.png,Keep short notes with the date.,en,soft
