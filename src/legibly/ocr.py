@@ -28,7 +28,7 @@ def _get_engine():
         from rapidocr import RapidOCR
     except ImportError as error:
         raise RuntimeError(
-            "OCR support requires the optional dependency; install legibly[ocr]"
+            "OCR support requires the optional dependency; install legibly-ocr[ocr]"
         ) from error
 
     try:

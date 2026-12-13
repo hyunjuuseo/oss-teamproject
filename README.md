@@ -74,10 +74,10 @@ legibly docs/ocr-samples/ko-01.png --output results
 
 ### TestPyPI에서 설치하기 (v0.2.0 배포 후)
 
-TestPyPI에는 현재 v0.1.0(수업 예제 버전, `legibly` 명령 없음)만 있습니다. v0.2.0 배포가 완료되면 아래 명령어로 설치할 수 있습니다.
+v0.2.0부터 TestPyPI 배포 이름은 `legibly-ocr`입니다. 배포가 완료되면 아래 명령어로 설치할 수 있습니다. Python에서 가져오는 모듈 이름과 CLI 명령은 모두 `legibly`입니다.
 
 ```bash
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "legibly[ocr]==0.2.0"
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "legibly-ocr[ocr]==0.2.0"
 ```
 
 > `--extra-index-url https://pypi.org/simple/` 옵션은 Pillow 같은 의존성 패키지를 실제 PyPI에서 받아오도록 합니다. TestPyPI에는 이런 패키지가 없을 수 있기 때문입니다.
@@ -87,19 +87,19 @@ pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/
 Legibly가 PyPI에 정식으로 배포되면 아래 명령어로 설치할 수 있습니다.
 
 ```bash
-pip install legibly
+pip install legibly-ocr
 ```
 
 테스트 도구(pytest)까지 함께 설치하려면 아래 명령어를 사용하세요.
 
 ```bash
-pip install "legibly[test]"
+pip install "legibly-ocr[test]"
 ```
 
 OCR 인식 기능은 기본 설치에 포함되지 않습니다. 필요할 때만 다음 extra를 설치하세요.
 
 ```bash
-pip install "legibly[ocr]"
+pip install "legibly-ocr[ocr]"
 ```
 
 `recognize()`는 [RapidOCR](https://github.com/RapidAI/RapidOCR)와 한글 손글씨 인식 모델 [korean-handwriting-rec](https://huggingface.co/Rebeccaaaaaaaa/korean-handwriting-rec)(Apache-2.0, PP-OCRv5를 AI Hub 손글씨 데이터로 추가 학습한 모델)을 사용합니다. CPU에서 동작하며, 첫 실행 때 모델(약 15MB)을 Hugging Face에서 내려받으므로 인터넷 연결이 필요합니다. 이미지는 외부 서버로 전송되지 않습니다. 모델의 학습 데이터(AI Hub)는 별도의 이용 조건이 있으니 상업적으로 사용하기 전에 확인하세요.
@@ -239,7 +239,7 @@ Legibly의 프로젝트 설명과 함수별 API 문서는 MkDocs를 통해 제�
 
 ## 7. Release
 - 배포 버전: v0.2.0
-- TestPyPI: [Legibly](https://test.pypi.org/project/legibly/)
+- TestPyPI: [legibly-ocr](https://test.pypi.org/project/legibly-ocr/)
 
 ## 8. Team
 팀원

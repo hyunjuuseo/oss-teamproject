@@ -57,7 +57,7 @@ Tesseract의 띄어쓰기 제외 CER은 8/152 (5.3%)다. Tesseract 열은 2026-1
 
 ```bash
 python docs/ocr-samples/measure.py --tesseract-only   # Tesseract 열
-python docs/ocr-samples/measure_recognize.py          # 현재 엔진 열 (legibly[ocr] 필요)
+python docs/ocr-samples/measure_recognize.py          # 현재 엔진 열 (legibly-ocr[ocr] 필요)
 ```
 
 ## 남은 약점
