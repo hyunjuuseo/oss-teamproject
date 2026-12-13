@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Legibly – 손글씨를 텍스트로</title>
+<meta name="claude:search" content="Legibly is a mobile-friendly handwriting-to-text tool. Take or pick a photo of handwritten notes in Korean, English or numbers, and it transcribes them into tidy text. Words it is unsure about are highlighted like marker pen so you can check and fix them, then copy or save the result. Similar to an OCR or note digitizer app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3f5fa;--grid:rgba(36,56,214,.055);--card:#fff;--ink:#14181f;--mute:#5d6676;--line:#d9deea;--blue:#2438d6;--blueink:#fff;--hl:rgba(255,226,70,.6);--hlline:#d9a800;--ok:#1c7a4a;--warnbg:#fff4d6;--sel:rgba(36,56,214,.14);--toastbg:#1b1f2a;--toastink:#fff;
+--hand:"Nanum Pen Script","Apple SD Gothic Neo","Noto Sans KR",cursive;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0f1218;--grid:rgba(143,160,255,.06);--card:#181c25;--ink:#eceff6;--mute:#9aa3b5;--line:#2a3040;--blue:#8fa0ff;--blueink:#0c1030;--hl:rgba(255,214,60,.3);--hlline:#e8b923;--ok:#6fcf97;--warnbg:#3a3116;--sel:rgba(143,160,255,.2);--toastbg:#eceff6;--toastink:#14181f}}
+:root[data-theme="dark"]{--paper:#0f1218;--grid:rgba(143,160,255,.06);--card:#181c25;--ink:#eceff6;--mute:#9aa3b5;--line:#2a3040;--blue:#8fa0ff;--blueink:#0c1030;--hl:rgba(255,214,60,.3);--hlline:#e8b923;--ok:#6fcf97;--warnbg:#3a3116;--sel:rgba(143,160,255,.2);--toastbg:#eceff6;--toastink:#14181f}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;height:auto}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;font:16px/1.6 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:22px 16px 56px}
+header{padding:6px 2px 4px}
+h1{font:400 54px/1 var(--hand);margin:0;letter-spacing:.5px;color:var(--ink);position:relative;display:inline-block}
+h1 svg{position:absolute;left:0;bottom:-8px;width:100%;height:10px;color:var(--blue)}
+.sub{color:var(--mute);margin:14px 0 0;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center}
+.drop p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.btns{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 10px;min-height:50px;cursor:pointer;background:var(--blue);color:var(--blueink);text-align:center;display:flex;align-items:center;justify-content:center;gap:8px}
+.sec{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+button:disabled{opacity:.45;cursor:default}.full{width:100%}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+h2{font-size:17px;font-weight:600;margin:0 0 6px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.stage{position:relative;line-height:0;border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:46vh;background:var(--paper)}
+.stage img{display:block;width:100%;height:auto}
+.pic{position:relative} /* 강조 띠의 % 위치를 스크롤 영역이 아니라 이미지 높이 기준으로 */
+.stage.mini{max-height:26vh}
+.stage.scan::after{content:"";position:absolute;left:0;right:0;height:46px;top:-46px;background:linear-gradient(transparent,var(--hl),transparent);animation:sc 1.8s ease-in-out infinite;pointer-events:none}
+@keyframes sc{to{top:100%}}
+.band{position:absolute;left:0;right:0;border-top:2px solid var(--blue);border-bottom:2px solid var(--blue);background:var(--sel);display:none;pointer-events:none}
+details{margin-top:14px;font-size:14px;color:var(--mute)}summary{cursor:pointer;padding:4px 0}
+details .r{display:flex;justify-content:space-between;margin-top:8px}details b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.status{display:none;align-items:center;gap:10px;margin-top:14px;color:var(--mute);font-size:14px}
+.spin{width:20px;height:20px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite;flex:none}
+@keyframes s{to{transform:rotate(360deg)}}
+#stp:empty{display:none}
+.err{display:none;background:var(--warnbg);border-left:4px solid var(--hlline);border-radius:10px;padding:12px;margin-top:14px;font-size:15px}
+.rev{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--card);padding-bottom:10px;margin-bottom:6px}
+.doc{font-size:18px;line-height:2;word-break:keep-all}
+.ln{margin:0}.ln.br{margin-top:1em}
+.w{border-radius:4px;padding:1px 2px;cursor:pointer}
+.w.low{background:var(--hl);box-shadow:inset 0 -2px 0 var(--hlline)}
+.w.fix{box-shadow:inset 0 -2px 0 var(--ok)}
+.w.sel{outline:2.5px solid var(--blue);outline-offset:1px;background:var(--sel)}
+.ed{display:none;gap:8px;align-items:center;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:8px;margin-top:12px;box-shadow:0 6px 20px rgba(0,0,0,.14)}
+.ed input{flex:1;min-width:0;font:inherit;font-size:17px;padding:10px;border-radius:10px;border:0;background:var(--paper);color:var(--ink)}
+.ed button{padding:10px 18px;min-height:44px}
+textarea{width:100%;min-height:180px;font:inherit;font-size:16px;line-height:1.8;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical}
+.acts{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:10px}.acts button{font-size:14px;padding:10px 4px;min-height:46px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:12px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--toastbg);color:var(--toastink);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}.toast.show{opacity:.96}
+@media (prefers-reduced-motion:reduce){.stage.scan::after,.spin{animation-duration:3s}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Legibly<svg viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 C40 1,80 9,120 4 S180 3,198 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></h1>
+  <p class="sub">손글씨 사진을 찍으면, 읽기 쉬운 텍스트로 옮겨 적어 드려요.</p>
+  <div class="err" id="nb" style="margin-top:14px">지금 화면에서는 Claude에 연결되지 않아 변환이 안 돼요. Claude에 로그인한 상태로 이 링크를 열어 주세요. 휴대폰이라면 Claude 앱 안에서 열면 가장 확실해요.</div>
+</header>
+
+<section class="card">
+  <div class="drop">
+    <p>밝은 곳에서 글씨가 화면에 꽉 차게 찍으면 더 잘 읽어요.</p>
+    <div class="btns">
+      <button type="button" id="bcam">📷 사진 찍기</button>
+      <button type="button" class="sec" id="bpick">🖼 앨범에서</button>
+    </div>
+  </div>
+  <input id="cam" type="file" accept="image/*" capture="environment">
+  <input id="pick" type="file" accept="image/*">
+  <div id="pslot" style="margin-top:14px"><div class="stage" id="stage" style="display:none"><div class="pic"><img id="img" alt="선택한 필기 사진"><div class="band" id="band"></div></div></div></div>
+  <details id="adv"><summary>불확실 표시 민감도</summary>
+    <div class="r"><span>높을수록 더 많은 단어를 확인 대상으로 표시</span><b id="tv">0.60</b></div>
+    <input id="thr" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="불확실 표시 기준">
+  </details>
+  <button class="full" id="go" disabled style="margin-top:14px">텍스트로 변환</button>
+  <div class="status" id="st"><div class="spin"></div><span id="stt" role="status">글씨를 읽는 중… 보통 10~30초 걸려요</span><span id="stp" aria-hidden="true"></span><button class="sec" id="stop" style="margin-left:auto;padding:6px 12px;min-height:36px">중지</button></div>
+  <div class="err" id="err" role="alert"></div>
+</section>
+
+<section id="res" style="display:none">
+  <div class="card">
+    <h2>확인이 필요한 부분</h2>
+    <div class="rev"><div id="rslot"></div><p class="hint" id="sum"></p></div>
+    <div class="doc" id="doc"></div>
+    <div class="ed" id="ed"><input id="ei" type="text" autocomplete="off" autocapitalize="off" aria-label="단어 수정" placeholder="비우면 삭제"><button class="sec" id="ecx">취소</button><button id="eok">확정</button></div>
+  </div>
+  <div class="card">
+    <h2>변환된 텍스트</h2>
+    <textarea id="out" readonly></textarea>
+    <label class="chk"><input type="checkbox" id="mk" checked> 복사·저장할 때 불확실한 단어를 [?단어?]로 표시</label>
+    <div class="acts"><button id="cp">복사</button><button class="sec" id="dt">TXT 저장</button><button class="sec" id="dj">JSON 저장</button></div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const MAX_SIDE=2400;        // 모델에 보낼 사진의 긴 변 최대 px
+const JPEG_QUALITY=.9;      // 줄인 사진의 JPEG 품질
+const MAX_BYTES=50*1024*1024; // 받을 사진 파일의 최대 크기 (50MB)
+const MAX_PIXELS=120e6;     // 받을 사진의 최대 화소 수 (1억 2천만: 108MP 폰 사진까지 허용, 메모리 폭주 방지)
+const CONNECT_WAIT_MS=4000; // 이 시간 안에 Claude 연결이 안 되면 안내 배너 표시
+const TOAST_MS=1800;        // 토스트 표시 시간
+// S: Claude 호출(sample), D: 파일 저장(downloads), L: 사용 가능 기능(limits), ctl: 진행 중 요청의 AbortController
+// lines: 화면에 보이는(정리·수정된) 줄, raw: 정리 이전의 모델 결과, orig: 원본 사진 크기 [w,h]
+// sel: 편집 중인 단어 [줄, 단어], rid: 최신 요청 번호, purl: 미리보기 이미지의 object URL
+let S=null,D=null,L=null,blob=null,ctl=null,lines=[],raw=[],orig=null,sel=null,fname="image",rid=0,purl=null;
+const cu=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+cu("sample").then(async s=>{S=s;if(s){$("nb").style.display="none";try{L=await s.limits()}catch(e){}}}).catch(()=>{});
+cu("downloads").then(d=>{D=d}).catch(()=>{});
+setTimeout(()=>{if(!S)$("nb").style.display="block"},CONNECT_WAIT_MS);
+
+const PROMPT=`You are transcribing a photo of handwritten notes (Korean, English and digits). Transcribe exactly what is written; never correct spelling and never invent words that are not there. Read every line slowly, one character at a time; Korean vowels and final consonants are easy to confuse, so give such words a lower confidence unless you are sure.
+Reply with only JSON in this shape: {"lines":[{"y":[0.05,0.12],"br":false,"w":[["word",0.95],["word2",0.4]]}]}
+Rules: one entry per written line, top to bottom. "y" is the line's approximate top and bottom as fractions (0 to 1) of the image height. "br" is true if a blank gap or new paragraph comes before the line. Each word is [text, confidence] where confidence (0 to 1) is your honest certainty that you read that word correctly: use 0.5 or lower for hard-to-read or guessed words. Keep list markers (-, •, 1.) as their own first word. If there is no readable text reply {"lines":[]}.`;
+
+const MSG={not_granted:"Claude 사용을 허용해야 변환할 수 있어요.",rate_limited:"요청이 너무 많거나 사용 한도에 도달했어요. 잠시 후 다시 시도해 주세요.",image_rejected:"사진을 읽을 수 없어요. 다른 사진으로 다시 시도해 주세요.",invalid_json:"결과를 해석하지 못했어요. 다시 시도해 주세요.",empty_completion:"글자를 읽지 못했어요. 더 밝고 선명한 사진으로 다시 시도해 보세요.",session_expired:"Claude에 다시 로그인해 주세요.",images_unavailable:"이 환경에서는 사진 전송을 쓸 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.",sampling_disabled:"이 계정에서는 Claude를 사용할 수 없어요."};
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),TOAST_MS)};
+const showErr=m=>{const e=$("err");e.textContent=m||"";e.style.display=m?"block":"none"};
+const thr=()=>+$("thr").value;
+const low=w=>w.c<thr()&&!w.ok;
+
+// 카메라 사진은 매우 크고(HEIC·수천 px) 방향 정보가 섞여 있어 그대로 보내면 실패해요 → 줄여서 JPEG로 변환
+// 반환: {b,w,h} 성공 / {err:"too_big"} 크기 제한 초과 / null 열 수 없음
+async function prep(f){
+  if(f.size>MAX_BYTES)return {err:"too_big"};
+  const u=URL.createObjectURL(f); // 크기 확인·대체 경로용 (끝나면 해제)
+  try{
+    // 1) 전체를 풀기(decode) 전에 Image로 가로·세로만 먼저 읽어, 작은 파일에 거대한 해상도를 담은 이미지를 거른다
+    let im=null;
+    try{im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u})}catch(e){}
+    if(im&&im.naturalWidth*im.naturalHeight>MAX_PIXELS)return {err:"too_big"};
+    // 2) 방향 정보를 반영해 디코딩, 안 되면 이미 읽은 Image로 대체
+    let bmp;
+    try{bmp=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){bmp=im}
+    if(!bmp)return null;
+    const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight;
+    if(!w||!h||w*h>MAX_PIXELS){if(bmp.close)bmp.close();return w*h>MAX_PIXELS?{err:"too_big"}:null}
+    const k=Math.min(1,MAX_SIDE/Math.max(w,h)),c=document.createElement("canvas");
+    c.width=Math.round(w*k);c.height=Math.round(h*k);
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+    if(bmp.close)bmp.close(); // ImageBitmap 메모리 해제
+    const b=await new Promise(r=>c.toBlob(r,"image/jpeg",JPEG_QUALITY));
+    return b&&{b,w,h};
+  }finally{URL.revokeObjectURL(u)}
+}
+
+// label은 키보드(Enter/Space)로 눌리지 않아 button에서 숨은 file input을 연다
+$("bcam").onclick=()=>$("cam").click();$("bpick").onclick=()=>$("pick").click();
+$("thr").oninput=()=>{$("tv").textContent=thr().toFixed(2);if(lines.length)render()};
+for(const id of["cam","pick"])$(id).onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  // 원래 파일 이름엔 개인정보가 들어 있을 수 있어 JSON에는 확장자만 남긴다 (예: image.jpg)
+  fname="image"+((/\.[a-z0-9]{1,5}$/i.exec(f.name||"")||[".jpg"])[0].toLowerCase());
+  // 진행 중인 변환은 취소하고, 늦게 도착한 결과가 새 사진에 붙지 않게 요청 번호를 올린다
+  const my=++rid;if(ctl){ctl.abort();ctl=null}$("stage").classList.remove("scan");
+  showErr("");$("go").disabled=true;$("res").style.display="none";lines=[];raw=[];orig=null;sel=null;blob=null;
+  $("pslot").append($("stage"));$("stage").classList.remove("mini");$("band").style.display="none";
+  // 큰 사진은 줄이는 데 몇 초 걸릴 수 있어 진행 표시를 보여 준다 (이 단계에선 중지할 요청이 없으므로 중지 버튼은 숨김)
+  $("stt").textContent="사진을 준비하는 중…";$("stp").textContent="";$("stop").style.display="none";$("st").style.display="flex";
+  const p=await prep(f);
+  if(my!==rid)return; // 준비 중에 다른 사진을 고른 경우
+  $("st").style.display="none";$("stop").style.display="";
+  if(!p){showErr("이 사진을 열 수 없어요. 다른 사진으로 시도하거나, 카메라 설정에서 ‘호환성 우선(JPEG)’을 선택해 보세요.");return}
+  if(p.err){showErr("사진이 너무 커요(최대 50MB, 1억 2천만 화소). 카메라 해상도를 낮추거나 사진을 줄여서 다시 시도해 주세요.");return}
+  if(purl)URL.revokeObjectURL(purl); // 이전 미리보기 URL 해제
+  blob=p.b;orig=[p.w,p.h];purl=URL.createObjectURL(p.b);$("img").src=purl;$("stage").style.display="block";$("go").disabled=false;
+};
+
+$("stop").onclick=()=>ctl&&ctl.abort();
+$("go").onclick=async()=>{
+  if(!blob)return;
+  if(!S){showErr("이 페이지는 Claude 앱이나 claude.ai에 로그인한 상태에서 열어야 변환할 수 있어요.");return}
+  if(L&&!L.images){showErr(MSG.images_unavailable);return}
+  const my=++rid;
+  ctl=new AbortController();$("go").disabled=true;showErr("");$("st").style.display="flex";$("stage").classList.add("scan");
+  $("stt").textContent="글씨를 읽는 중… 보통 10~30초 걸려요";$("stp").textContent="";
+  try{
+    // 수신 글자 수는 자주 바뀌므로 스크린리더가 읽는 #stt가 아니라 aria-hidden인 #stp에 표시
+    const r=await S.json(PROMPT,{images:[blob],signal:ctl.signal,cache:false,modelTier:"complex",onText:({text})=>{if(my===rid)$("stp").textContent="· "+text.length+"자 수신"}});
+    if(my!==rid)return;
+    raw=(r.lines||[]).map(l=>({y:Array.isArray(l.y)?l.y:null,br:!!l.br,w:(l.w||[]).map(x=>({t:String(Array.isArray(x)?x[0]:x),c:Math.min(1,Math.max(0,Number(Array.isArray(x)?x[1]:1)||0)),ok:false}))})).filter(l=>l.w.length);
+    lines=raw.map(l=>({...l,w:l.w.map(w=>({...w}))}));joinHy(); // 편집은 복사본에만, raw는 JSON results용으로 보존
+    sel=null;$("rslot").append($("stage"));$("stage").classList.add("mini");
+    render();$("res").style.display="block";$("res").scrollIntoView({behavior:"smooth"});
+  }catch(e){if(my===rid&&e&&e.code!=="cancelled")showErr((MSG[e&&e.code]||"변환에 실패했어요. 다시 시도해 주세요.")+(e&&e.code?" ("+e.code+")":""))}
+  finally{if(my===rid){ctl=null;$("st").style.display="none";$("stage").classList.remove("scan");$("go").disabled=false}}
+};
+
+function joinHy(){for(let i=0;i<lines.length-1;i++){const a=lines[i],b=lines[i+1];if(!a.w.length||!b.w.length||b.br||/^(-|•|\d+\.)/.test(b.w[0].t))continue;const l=a.w[a.w.length-1];if(l.t.length>1&&l.t.endsWith("-")){const f=b.w.shift();l.t=l.t.slice(0,-1)+f.t;l.c=Math.min(l.c,f.c)}}lines=lines.filter(l=>l.w.length)}
+function render(){
+  const doc=$("doc");doc.textContent="";let n=0;
+  lines.forEach((l,li)=>{
+    const p=document.createElement("p");p.className="ln"+(l.br&&li?" br":"");
+    l.w.forEach((w,wi)=>{
+      const s=document.createElement("span");const lw=low(w);if(lw)n++;
+      s.className="w"+(lw?" low":"")+(w.ok?" fix":"")+(sel&&sel[0]===li&&sel[1]===wi?" sel":"");
+      s.textContent=w.t;s.onclick=()=>pick(li,wi);
+      // 키보드·스크린리더로도 단어를 고를 수 있게
+      s.tabIndex=0;s.setAttribute("role","button");if(lw)s.setAttribute("aria-label",w.t+" (확인 필요)");
+      s.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(li,wi)}};
+      p.append(s,document.createTextNode(" "));
+    });
+    doc.append(p);
+  });
+  $("sum").textContent=!lines.length?"글자를 찾지 못했어요. 더 밝고 선명한 사진으로 다시 시도해 보세요.":n?`형광펜 표시 ${n}곳을 확인해 주세요. 단어를 누르면 사진 위치를 보며 고칠 수 있어요.`:"확인이 필요한 부분이 없어요. 다른 단어도 눌러서 고칠 수 있어요.";
+  $("ed").style.display=sel?"flex":"none";out();
+}
+function pick(li,wi){
+  sel=[li,wi];$("ei").value=lines[li].w[wi].t;render();$("ei").focus({preventScroll:true});
+  const y=lines[li].y,b=$("band"),st=$("stage");
+  if(y&&y.length===2&&y[1]>y[0]){
+    b.style.display="block";b.style.top=Math.max(0,y[0]*100-.8)+"%";b.style.height=Math.min(100,(y[1]-y[0])*100+1.6)+"%";
+    st.scrollTo({top:Math.max(0,b.offsetTop-st.clientHeight/3),behavior:"smooth"});
+  }else b.style.display="none";
+}
+// 편집을 닫은 뒤 키보드 포커스를 해당 단어(없으면 첫 단어)로 돌려 준다
+function focusWord(li,wi){const ws=$("doc").querySelectorAll(".ln")[li]?.querySelectorAll(".w");(ws?.[wi]||$("doc").querySelector(".w"))?.focus({preventScroll:true})}
+function commit(){
+  if(!sel)return;const [li,wi]=sel,l=lines[li],v=$("ei").value.trim();
+  if(v){l.w[wi].t=v;l.w[wi].ok=true}
+  else{ // 비우고 확정 = 단어 삭제. 줄이 비면 줄도 지우고, 문단 구분(br)은 다음 줄로 넘긴다
+    l.w.splice(wi,1);
+    if(!l.w.length){lines.splice(li,1);if(l.br&&lines[li])lines[li].br=true}
+  }
+  const next=[];lines.forEach((l,li)=>l.w.forEach((x,wi)=>{if(low(x))next.push([li,wi])}));
+  sel=null;$("band").style.display="none";render();toast(v?"반영했어요":"삭제했어요");
+  if(next.length)pick(...next[0]);else focusWord(li,wi);
+}
+function cancel(){if(!sel)return;const [li,wi]=sel;sel=null;$("band").style.display="none";render();focusWord(li,wi)}
+$("eok").onclick=commit;$("ecx").onclick=cancel;
+$("ei").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();commit()}else if(e.key==="Escape"){e.preventDefault();cancel()}};
+
+const text=mark=>lines.map((l,i)=>(l.br&&i?"\n":"")+l.w.map(w=>mark&&low(w)?`[?${w.t}?]`:w.t).join(" ")).join("\n");
+function out(){$("out").value=text($("mk").checked)}
+$("mk").onchange=out;
+async function save(name,data){
+  if(D){try{await D.save({filename:name,data});return}catch(e){if(e&&e.code==="declined")return}}
+  try{await navigator.clipboard.writeText(data);toast("저장이 안 돼서 클립보드에 복사했어요")}catch(e){toast("저장에 실패했어요")}
+}
+$("cp").onclick=async()=>{
+  const t=$("out").value;let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}
+  catch(e){$("out").select();try{ok=document.execCommand("copy")}catch(e2){}}
+  toast(ok?"복사했어요":"복사하지 못했어요. 텍스트를 길게 눌러 직접 복사해 주세요.");
+};
+$("dt").onclick=()=>save("result.txt",$("out").value);
+// docs/data-format.md §8 형식. 좌표는 input_image(원본 사진) 기준 [left,top,right,bottom]이며,
+// 모델이 줄 단위 위치만 주므로 같은 줄의 단어는 줄 영역 bbox를 공유한다 (bbox_level:"line").
+$("dj").onclick=()=>{
+  const [W,H]=orig||[$("img").naturalWidth,$("img").naturalHeight];
+  const bb=l=>l.y?[0,Math.round(l.y[0]*H),W,Math.round(l.y[1]*H)]:null;
+  const res=[],unc=[];let n=0;
+  raw.forEach((l,i)=>l.w.forEach(w=>res.push({text:w.t,bbox:bb(l),confidence:w.c,line:i}))); // 정리 이전 결과
+  lines.forEach((l,i)=>{if(l.br&&i)n++;n++;l.w.forEach(w=>{if(low(w))unc.push({line:n,text:w.t,confidence:w.c,bbox:bb(l)})})});
+  save("result.json",JSON.stringify({input_image:fname,processed_image:null,bbox_level:"line",text:text(true),threshold:thr(),results:res,uncertain:unc},null,2));
+};
+</script>
+</body>
+</html>
