@@ -24,7 +24,7 @@ legibly는 손글씨 이미지에서 텍스트를 추출하고 읽기 쉽게 정
 
 ### 저장소에서 설치하기 (현재 권장)
 
-v0.2.0은 아직 TestPyPI와 PyPI에 올라가 있지 않습니다. Python만 설치된 PC에서는 아래 순서대로 설치하세요.
+v0.2.0은 TestPyPI에 올라가 있지만 PyPI에는 아직 없습니다. 예시 이미지까지 함께 받으려면 Python만 설치된 PC에서 아래 순서대로 설치하세요.
 
 **1. 코드 받기**
 
@@ -72,9 +72,9 @@ legibly docs/ocr-samples/ko-01.png --output results
 
 `Restoration completed.`가 나오면 성공입니다. `results/result.txt`에 `오늘은도서관에서운영체제를공부했다`가 저장됩니다. 첫 실행 때 OCR 모델을 내려받으므로 인터넷 연결이 필요합니다.
 
-### TestPyPI에서 설치하기 (v0.2.0 배포 후)
+### TestPyPI에서 설치하기
 
-v0.2.0부터 TestPyPI 배포 이름은 `legibly-ocr`입니다. 배포가 완료되면 아래 명령어로 설치할 수 있습니다. Python에서 가져오는 모듈 이름과 CLI 명령은 모두 `legibly`입니다.
+v0.2.0부터 TestPyPI 배포 이름은 `legibly-ocr`입니다. 아래 명령어로 설치할 수 있습니다. Python에서 가져오는 모듈 이름과 CLI 명령은 모두 `legibly`입니다.
 
 ```bash
 pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "legibly-ocr[ocr]==0.2.0"
@@ -234,7 +234,7 @@ python -m pytest tests/ -v
 
 테스트 파일은 `tests/` 폴더에 모듈마다 하나씩 만들고, 이름은 모듈 이름을 따릅니다. (예: `src/legibly/text.py` → `tests/test_text.py`)
 
-최종 통합 테스트 결과: 119개 테스트 모두 통과.
+최종 통합 테스트 결과: 122개 테스트 모두 통과.
 
 ## 6. Documentation
 Legibly의 프로젝트 설명과 함수별 API 문서는 MkDocs를 통해 제공됩니다.
