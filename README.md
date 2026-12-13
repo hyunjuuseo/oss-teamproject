@@ -251,8 +251,8 @@ Legibly의 프로젝트 설명과 함수별 API 문서는 MkDocs를 통해 제�
 
 
 ## 7. Release
-- 배포 버전: v0.2.0
-- TestPyPI: [legibly-ocr](https://test.pypi.org/project/legibly-ocr/)
+- 현재 버전: v0.2.0 (저장소에서 설치: [2. Installation](#2-installation) 참고)
+- TestPyPI: `legibly-ocr` 이름으로 배포 예정 (아직 업로드 전)
 
 ## 8. Team
 팀원
