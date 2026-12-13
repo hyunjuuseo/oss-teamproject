@@ -22,17 +22,67 @@ legibly는 손글씨 이미지에서 텍스트를 추출하고 읽기 쉽게 정
 ## 2. Installation
 **요구 사항:** Python 3.9 이상이 필요합니다. 기본 의존성인 Pillow(>= 9.0), NumPy, OpenCV는 함께 자동으로 설치됩니다.
 
-#TestPyPI에서 설치하기 (현재)
+### 저장소에서 설치하기 (현재 권장)
 
-TestPyPI에 v0.2.0 배포가 완료되면 아래 명령어로 설치할 수 있습니다.
+v0.2.0은 아직 TestPyPI와 PyPI에 올라가 있지 않습니다. Python만 설치된 PC에서는 아래 순서대로 설치하세요.
+
+**1. 코드 받기**
+
+git이 있으면:
 
 ```bash
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ legibly==0.2.0
+git clone https://github.com/hyunjuuseo/oss-teamproject.git
+cd oss-teamproject
+```
+
+git이 없으면 [저장소 페이지](https://github.com/hyunjuuseo/oss-teamproject)에서 **Code → Download ZIP**을 누르고, 압축을 푼 `oss-teamproject-main` 폴더로 이동합니다.
+
+**2. 가상환경 만들고 켜기**
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+Set-ExecutionPolicy -Scope Process Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+`Set-ExecutionPolicy`는 지금 열린 창에서만 스크립트 실행을 허용합니다. 이 줄이 없으면 `Activate.ps1`이 보안 오류로 막힐 수 있습니다.
+
+macOS / Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**3. OCR 기능과 함께 설치 (1~2분)**
+
+```bash
+python -m pip install ".[ocr]"
+```
+
+테스트까지 실행하려면 `".[ocr,test]"`, 코드를 고치면서 쓰려면 `-e ".[ocr]"`로 설치합니다.
+
+**4. 실행해 보기**
+
+```bash
+legibly docs/ocr-samples/ko-01.png --output results
+```
+
+`Restoration completed.`가 나오면 성공입니다. `results/result.txt`에 `오늘은도서관에서운영체제를공부했다`가 저장됩니다. 첫 실행 때 OCR 모델을 내려받으므로 인터넷 연결이 필요합니다.
+
+### TestPyPI에서 설치하기 (v0.2.0 배포 후)
+
+TestPyPI에는 현재 v0.1.0(수업 예제 버전, `legibly` 명령 없음)만 있습니다. v0.2.0 배포가 완료되면 아래 명령어로 설치할 수 있습니다.
+
+```bash
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "legibly[ocr]==0.2.0"
 ```
 
 > `--extra-index-url https://pypi.org/simple/` 옵션은 Pillow 같은 의존성 패키지를 실제 PyPI에서 받아오도록 합니다. TestPyPI에는 이런 패키지가 없을 수 있기 때문입니다.
 
-#PyPI에서 설치하기 (정식 배포 후)
+### PyPI에서 설치하기 (정식 배포 후)
 
 Legibly가 PyPI에 정식으로 배포되면 아래 명령어로 설치할 수 있습니다.
 
@@ -56,7 +106,7 @@ pip install "legibly[ocr]"
 
 이 모델은 과학기술정보통신부의 재원으로 한국지능정보사회진흥원(NIA)의 지원을 받아 구축된 [AI Hub](https://www.aihub.or.kr) 데이터로 학습되었습니다. ([AI Hub 이용정책](https://www.aihub.or.kr/intrcn/guid/usagepolicy.do?currMenu=151&topMenu=105))
 
-#설치 확인하기
+### 설치 확인하기
 
 ```bash
 python -c "import legibly; print('Legibly가 정상적으로 설치되었습니다!')"
@@ -64,13 +114,7 @@ python -c "import legibly; print('Legibly가 정상적으로 설치되었습니�
 
 ## 3. Quick start
 
-### 개발 버전 설치
-
-```bash
-git clone https://github.com/hyunjuuseo/oss-teamproject.git
-cd oss-teamproject
-python -m pip install -e ".[ocr]"
-```
+설치는 [2. Installation](#2-installation)의 "저장소에서 설치하기"를 따르세요. 아래 `lecture.png`는 내 손글씨 이미지 경로로 바꿔 씁니다.
 
 ### CLI 사용법
 
