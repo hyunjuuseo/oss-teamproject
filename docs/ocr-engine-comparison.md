@@ -42,3 +42,6 @@ EasyOCR와 Tesseract를 같은 한글·영어 필기체 이미지 6장에 실행
 
 CER은 낮을수록 오류가 적다는 뜻이다. 이 샘플 집합에서는 Tesseract의 전체 CER이 4.4%로 EasyOCR의 12.0%보다 낮아, 측정값만 비교하면 Tesseract가 더 적은 문자를 틀렸다.
 다만 표본은 합성 글꼴 이미지 여섯 장뿐이며 실제 작성자의 필기체를 대표하지 않는다. 현재 비교 결과를 기준으로 프로젝트의 1차 OCR 구현 엔진은 CER이 더 낮은 Tesseract로 정하고, 실제 필기체 표본을 확보하면 같은 정답과 CER 절차로 다시 비교한다.
+
+> **업데이트 (2026-12-13):** 실제 손글씨 사진에서는 Tesseract의 CER이 93~99%로 높아, PR #79(#76)에서 엔진을 한글 손글씨 모델(korean-handwriting-rec)로 바꿨다.
+> 바꾸기 전과 후의 비교는 [OCR handwriting improvement](ocr-handwriting-improvement.md)에 있다.
