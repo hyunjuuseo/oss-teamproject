@@ -12,7 +12,7 @@ from legibly.ocr import recognize
 needs_engine = pytest.mark.skipif(
     importlib.util.find_spec("rapidocr") is None
     or importlib.util.find_spec("huggingface_hub") is None,
-    reason="legibly[ocr] is required (the first run downloads the model)",
+    reason="legibly-ocr[ocr] is required (the first run downloads the model)",
 )
 
 
@@ -185,7 +185,7 @@ def test_engine_error_becomes_runtime_error(use_engine):
 def test_missing_rapidocr_becomes_runtime_error(monkeypatch):
     monkeypatch.setattr(ocr, "_engine", None)
     monkeypatch.setitem(sys.modules, "rapidocr", None)
-    with pytest.raises(RuntimeError, match="install legibly\\[ocr\\]"):
+    with pytest.raises(RuntimeError, match="install legibly-ocr\\[ocr\\]"):
         recognize([region()])
 
 
