@@ -140,6 +140,19 @@ result = restore(
 print(result["text"])
 ```
 
+### 웹 화면 사용법
+
+설치를 마친 뒤 저장소 폴더에서 아래 명령을 실행하고, 브라우저에서 http://localhost:8000 을 엽니다.
+
+```bash
+python frontend/server.py
+```
+
+- 사진을 찍거나 앨범에서 고른 뒤 "텍스트로 변환"을 누르면 `restore()`로 글자를 읽습니다.
+- 불확실한 단어는 형광펜으로 표시되고, 눌러서 고칠 수 있습니다. 결과는 복사하거나 TXT·JSON으로 저장합니다.
+- `frontend/index.html`을 파일로 직접 열면 변환되지 않습니다. 반드시 위 명령으로 서버를 켜고 접속하세요.
+- 끝내려면 터미널에서 `Ctrl+C`를 누릅니다.
+
 ### 실행 예시
 
 ![한국어 테스트 이미지](https://raw.githubusercontent.com/hyunjuuseo/oss-teamproject/main/docs/ocr-samples/ko-01.png)
