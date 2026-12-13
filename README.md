@@ -222,3 +222,9 @@ Legibly 프로젝트는 **MIT License**를 따릅니다.
 MIT License는 저작권 및 라이선스 고지 유지 등의 조건을 준수하는 범위에서 소프트웨어의 사용, 수정 및 재배포를 허용합니다.
 
 라이선스 전문은 [LICENSE](https://github.com/hyunjuuseo/oss-teamproject/blob/main/LICENSE)를 참고하세요.
+
+## OCR 모델 추가 학습 작업
+
+Tesseract 한국어 OCR 모델 추가 학습의 진행 상황과 후속 작업은 아래 문서를 참고하세요.
+
+- [Tesseract 학습 작업 인계 문서](docs/tesseract-handoff.md)
