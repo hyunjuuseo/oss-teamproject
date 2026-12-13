@@ -1,10 +1,9 @@
 """Core functions of legibly. (examples for documentation)"""
 
-import cv2
 import statistics
 from .regions import deskew_like
 from .ocr import recognize
-from .filters import load_image, to_grayscale, remove_noise, sharpen
+from .filters import load_image, save_image, to_grayscale, remove_noise, sharpen
 from .correct import enhance_contrast, deskew
 def resize(path, width):
     """Resize an image to the given width, keeping its aspect ratio.
@@ -94,8 +93,7 @@ def preprocess_image(image_path: str, output_path: str) -> str:
         raise ValueError("The original image must not be overwritten.")
 
     image, _ = _prepare_pages(image_path)
-    if not cv2.imwrite(output_path, image):
-        raise OSError(f"Cannot save image: {output_path}")
+    save_image(output_path, image)
 
     return str(output_path)
 def detect_text_regions(image_path, threshold=128, min_height=5):

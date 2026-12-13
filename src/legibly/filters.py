@@ -49,6 +49,36 @@ def load_image(path):
     return image
 
 
+def save_image(path, img):
+    """Save an image array to a file, even when the path has Korean characters.
+
+    ``cv2.imwrite()`` cannot write to a non-ASCII path on Windows, so the
+    image is encoded in memory and the bytes are written with Python.
+
+    Args:
+        path: Path of the file to write. Its extension (for example
+            ``.png``) chooses the format.
+        img (numpy.ndarray): A uint8 grayscale or BGR image array.
+
+    Raises:
+        OSError: If OpenCV cannot encode the image for that extension or
+            the file cannot be written.
+
+    Examples:
+        >>> save_image("결과.png", np.zeros((2, 3), dtype=np.uint8))
+        >>> load_image("결과.png").shape
+        (2, 3, 3)
+    """
+    path = Path(path)
+    try:
+        ok, encoded = cv2.imencode(path.suffix, img)
+    except cv2.error as error:
+        raise OSError(f"Cannot save image: {path}") from error
+    if not ok:
+        raise OSError(f"Cannot save image: {path}")
+    path.write_bytes(encoded.tobytes())
+
+
 def to_grayscale(img):
     """Convert a BGR image to a single brightness channel.
 

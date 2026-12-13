@@ -1,13 +1,12 @@
 import json
 from pathlib import Path
 
-import cv2
-
 from .core import (
     _prepare_pages,
     detect_text_regions,
     recognize,
 )
+from .filters import save_image
 from .regions import recrop_regions
 from .text import clean_text, mark_uncertain
 
@@ -61,8 +60,7 @@ def restore(
     # 1. Image preprocessing
     processed_image, ocr_page = _prepare_pages(str(source))
 
-    if not cv2.imwrite(str(processed_path), processed_image):
-        raise OSError(f"Cannot save image: {processed_path}")
+    save_image(processed_path, processed_image)
 
     processed = str(processed_path)
 

@@ -84,3 +84,17 @@ def test_prepare_pages_applies_sharpen(tmp_path, monkeypatch):
     assert processed.shape == ocr_page.shape
     assert ocr_page.shape == (60, 100)
     assert np.all(ocr_page == 123)
+
+
+def test_restore_saves_into_korean_output_dir(tmp_path, monkeypatch):
+    from legibly import pipeline
+
+    image = tmp_path / "필기.png"
+    Image.new("RGB", (100, 60), "white").save(image)
+    monkeypatch.setattr(pipeline, "recognize", lambda regions: [])
+
+    output = tmp_path / "한글폴더" / "결과"
+    result = restore(str(image), output_dir=str(output))
+
+    assert (output / "processed.png").is_file()
+    assert result["processed_image"] == str(output / "processed.png")
